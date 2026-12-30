@@ -295,18 +295,6 @@
         </select>
       </div>
 
-      <!-- Fraction Bar Character -->
-      <div class="flex flex-col gap-1">
-        <label class="text-xs font-medium text-[#54656f] dark:text-[#8696a0]">תו קו שבר</label>
-        <select id="barCharSelect" class="rounded-md border border-slate-300 dark:border-[#2a3942] bg-[#f0f2f5] dark:bg-[#111b21] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#00a884]">
-          <option value="─" selected>─ (U+2500 — Box Drawing Light Horizontal)</option>
-          <option value="⎯">⎯ (U+23AF — Horizontal Line Extension)</option>
-          <option value="⎺">⎺ (U+23BA — קו עליון)</option>
-          <option value="−">− (U+2212 — Minus Sign)</option>
-          <option value="‾">‾ (U+203E — Overline)</option>
-        </select>
-      </div>
-
       <!-- Radical Symbol + Padding -->
       <div class="grid grid-cols-2 gap-2">
         <div class="flex flex-col gap-1">
@@ -479,7 +467,7 @@
         </ol>
         <div class="p-2.5 rounded-md bg-[#f0f2f5] dark:bg-[#111b21] text-xs text-[#54656f] dark:text-[#8696a0]">
           <strong>איך זה שומר על היישור בעברית?</strong><br />
-          כל הסמלים לקוחים מתווי <em>Mathematical Operators</em> ו-<em>Miscellaneous Technical</em> של Unicode (שורש ⎷, קו שבר ⎯, אינטגרל ⌠⎮⌡ וסוגריים ⎛⎜⎝), מיושרים בגופן ברוחב קבוע ונעולים בתווי כיווניות בלתי־נראים (LRM/LRI/PDI) כדי ששום שורה לא תתהפך בצ'אט עברי.
+          כל הסמלים לקוחים מתווי <em>Mathematical Operators</em> ו-<em>Miscellaneous Technical</em> של Unicode (שורש ⎷, קו שבר ―, אינטגרל ⌠⎮⌡ וסוגריים ⎛⎜⎝), מיושרים בגופן ברוחב קבוע ונעולים בתווי כיווניות בלתי־נראים (LRM/LRI/PDI) כדי ששום שורה לא תתהפך בצ'אט עברי.
         </div>
       </div>
       <div class="px-4 py-2.5 border-t border-slate-200 dark:border-[#2a3942] flex justify-end">
@@ -1057,7 +1045,7 @@
         case 'frac': {
           const numBox = renderNode(node.num, opts);
           const denBox = renderNode(node.den, opts);
-          const barChar = opts.barChar || '─';
+          const barChar = opts.barChar || '―';
           const padPerSide = opts.padding === 0 ? 0 : 1;
           const barWidth = Math.max(numBox.width, denBox.width) + padPerSide * 2;
           const barBox = Box.fromText(barChar.repeat(Math.max(1, barWidth)));
@@ -1237,7 +1225,7 @@
     const state = {
       bidiMode: 'lrm_lri',
       wrapMode: 'code',
-      barChar: '─',
+      barChar: '―',
       sqrtChar: '⎷',
       padding: 1,
       inspectBidi: false,
@@ -1730,11 +1718,10 @@
     document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
       document.getElementById('settingsPanel').classList.toggle('hidden');
     });
-    ['bidiModeSelect', 'wrapModeSelect', 'barCharSelect', 'sqrtCharSelect', 'paddingSelect'].forEach(id => {
+    ['bidiModeSelect', 'wrapModeSelect', 'sqrtCharSelect', 'paddingSelect'].forEach(id => {
       document.getElementById(id).addEventListener('change', e => {
         if (id === 'bidiModeSelect') state.bidiMode = e.target.value;
         if (id === 'wrapModeSelect') state.wrapMode = e.target.value;
-        if (id === 'barCharSelect') state.barChar = e.target.value;
         if (id === 'sqrtCharSelect') state.sqrtChar = e.target.value;
         if (id === 'paddingSelect') state.padding = parseInt(e.target.value, 10) || 0;
         updateWhatsAppOutput(getCurrentLatex());
