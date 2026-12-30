@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#008069" />
+  <title>WhatsApp Equations</title>
+
+  <!-- Fonts: Heebo (Hebrew UI) & Roboto Mono (WhatsApp Monospace) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- MathLive for direct WYSIWYG math editing (with automatic offline textarea fallback) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathlive/dist/mathlive.min.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Heebo', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            mono: ['Roboto Mono', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Auto-detect system Light/Dark mode immediately -->
+  <script>
+    (function () {
+      const saved = localStorage.getItem('wa-eq-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+
+  <style>
+    html, body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+
+    /* Authentic WhatsApp Chat Wallpaper */
+    .wa-wallpaper {
+      background-color: #efeae2;
+      background-image:
+        radial-gradient(rgba(11, 20, 26, 0.045) 1px, transparent 1px),
+        radial-gradient(rgba(11, 20, 26, 0.03) 1px, transparent 1px);
+      background-size: 20px 20px;
+      background-position: 0 0, 10px 10px;
+    }
+    .dark .wa-wallpaper {
+      background-color: #0b141a;
+      background-image:
+        radial-gradient(rgba(233, 237, 239, 0.045) 1px, transparent 1px),
+        radial-gradient(rgba(233, 237, 239, 0.025) 1px, transparent 1px);
+      background-size: 20px 20px;
+      background-position: 0 0, 10px 10px;
+    }
+
+    /* Authentic WhatsApp Outgoing Message Bubble (RTL) */
+    .wa-bubble {
+      position: relative;
+      background-color: #d9fdd3;
+      color: #111b21;
+      border-radius: 7.5px;
+      border-top-right-radius: 0;
+      padding: 6px 9px 8px 9px;
+      box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+      max-width: 100%;
+      min-width: 130px;
+    }
+    .dark .wa-bubble {
+      background-color: #005c4b;
+      color: #e9edef;
+      box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Crisp WhatsApp top-right bubble tail */
+    .wa-bubble::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: -8px;
+      width: 8px;
+      height: 13px;
+      background-color: #d9fdd3;
+      clip-path: polygon(0 0, 100% 0, 0 100%);
+    }
+    .dark .wa-bubble::before {
+      background-color: #005c4b;
+    }
+
+    /* Authentic WhatsApp Monospace Block */
+    .wa-mono {
+      font-family: 'Roboto Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.32;
+      white-space: pre;
+      direction: ltr;
+      text-align: left;
+      unicode-bidi: plaintext;
+      tab-size: 4;
+    }
+
+    /* MathLive WYSIWYG Field */
+    math-field {
+      display: block;
+      width: 100%;
+      min-height: 58px;
+      font-size: clamp(1.35rem, 4.8vw, 1.75rem);
+      padding: 10px 12px;
+      background: transparent;
+      color: #111b21;
+      border: none;
+      outline: none;
+      direction: ltr;
+      --caret-color: #00a884;
+      --selection-background-color: rgba(0, 168, 132, 0.22);
+      --selection-color: inherit;
+      --contains-highlight-background-color: rgba(0, 168, 132, 0.08);
+      --placeholder-color: #8696a0;
+      --placeholder-opacity: 0.65;
+    }
+    .dark math-field {
+      color: #e9edef;
+      --caret-color: #00a884;
+      --selection-background-color: rgba(0, 168, 132, 0.32);
+      --contains-highlight-background-color: rgba(0, 168, 132, 0.14);
+    }
+    math-field::part(virtual-keyboard-toggle),
+    math-field::part(menu-toggle) {
+      display: none;
+    }
+
+    /* Built-in GeoGebra-Inspired On-Screen Keyboard */
+    .ggb-kb-shell {
+      background-color: #eceef1;
+      border-top: 1px solid #d1d7db;
+    }
+    .dark .ggb-kb-shell {
+      background-color: #1a242a;
+      border-top: 1px solid #2a3942;
+    }
+
+    .ggb-key {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      direction: ltr !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      line-height: 1 !important;
+      border-radius: 5px;
+      transition: background-color 0.08s ease, transform 0.04s ease;
+    }
+    .ggb-key:active {
+      transform: scale(0.95);
+    }
+    .ggb-key-num {
+      background-color: #ffffff;
+      color: #111b21;
+      border: 1px solid #d1d7db;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+    .dark .ggb-key-num {
+      background-color: #2a3942;
+      color: #e9edef;
+      border: 1px solid #374854;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+    }
+    .ggb-key-fn {
+      background-color: #dfe3e7;
+      color: #111b21;
+      border: 1px solid #c9cfd5;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05);
+    }
+    .dark .ggb-key-fn {
+      background-color: #202c33;
+      color: #e9edef;
+      border: 1px solid #2e3d47;
+    }
+    .ggb-key-colored {
+      background-color: #008069;
+      color: #ffffff;
+      border: 1px solid #006b57;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+    }
+    .dark .ggb-key-colored {
+      background-color: #00a884;
+      color: #ffffff;
+      border: 1px solid #008f70;
+    }
+    .ggb-key-del {
+      background-color: #d65a6e;
+      color: #ffffff;
+      border: 1px solid #be4b5e;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.1);
+    }
+    .dark .ggb-key-del {
+      background-color: #b84a5b;
+      color: #ffffff;
+      border: 1px solid #9f3e4d;
+    }
+    .ggb-key-math {
+      font-family: 'Times New Roman', Georgia, serif;
+      font-style: italic;
+      font-size: 1.08rem;
+    }
+    .ggb-spacer {
+      margin-left: 8px;
+    }
+    @media (max-width: 420px) {
+      .ggb-spacer {
+        margin-left: 5px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#f0f2f5] dark:bg-[#111b21] text-[#111b21] dark:text-[#e9edef] font-sans min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 -translate-y-2">
+    <div class="px-4 py-2 rounded-md shadow-md bg-[#111b21] dark:bg-[#00a884] text-white text-sm font-medium flex items-center gap-2">
+      <span>✓</span>
+      <span id="toastText">הועתק</span>
+    </div>
+  </div>
+
+  <!-- Top WhatsApp-Style Header -->
+  <header class="sticky top-0 z-30 bg-[#008069] dark:bg-[#202c33] text-white shadow-sm">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-md bg-white/15 flex items-center justify-center font-mono font-bold text-base">
+          ∑
+        </div>
+        <div>
+          <h1 class="text-[17px] font-semibold leading-tight tracking-tight" dir="ltr">WhatsApp Equations</h1>
+          <p class="text-[11px] text-white/80 leading-tight">כתבו משוואה והדביקו בווטסאפ</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <!-- Settings Toggle -->
+        <button id="toggleSettingsBtn" type="button" title="הגדרות"
+          class="p-2 rounded-md hover:bg-white/15 text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+
+        <!-- Light / Dark Toggle -->
+        <button id="themeToggleBtn" type="button" title="מצב בהיר / כהה"
+          class="p-2 rounded-md hover:bg-white/15 text-white transition">
+          <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Collapsible Settings Panel -->
+  <section id="settingsPanel" class="hidden border-b border-slate-200 dark:border-[#2a3942] bg-white dark:bg-[#1f2c34]">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+      <!-- BiDi Mode -->
+      <div class="flex flex-col gap-1">
+        <label class="text-xs font-medium text-[#54656f] dark:text-[#8696a0]">הגנת כיווניות בעברית (RTL)</label>
+        <select id="bidiModeSelect" class="rounded-md border border-slate-300 dark:border-[#2a3942] bg-[#f0f2f5] dark:bg-[#111b21] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#00a884]">
+          <option value="lrm_lri" selected>מומלץ — יישור שמאל + בידוד (LRM + LRI)</option>
+          <option value="lrm">קלאסי — יישור שמאל בכל שורה (LRM)</option>
+          <option value="lri">בידוד בלבד (LRI + PDI)</option>
+        </select>
+      </div>
+
+      <!-- WhatsApp Wrapper -->
+      <div class="flex flex-col gap-1">
+        <label class="text-xs font-medium text-[#54656f] dark:text-[#8696a0]">פורמט הודעה</label>
+        <select id="wrapModeSelect" class="rounded-md border border-slate-300 dark:border-[#2a3942] bg-[#f0f2f5] dark:bg-[#111b21] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#00a884]">
+          <option value="code" selected>בלוק קוד (```Monospace```)</option>
+          <option value="plain">טקסט רגיל (ללא ```)</option>
+        </select>
+      </div>
+
+      <!-- Fraction Bar Character -->
+      <div class="flex flex-col gap-1">
+        <label class="text-xs font-medium text-[#54656f] dark:text-[#8696a0]">תו קו שבר</label>
+        <select id="barCharSelect" class="rounded-md border border-slate-300 dark:border-[#2a3942] bg-[#f0f2f5] dark:bg-[#111b21] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#00a884]">
+          <option value="─" selected>─ (U+2500 — Box Drawing Light Horizontal)</option>
+          <option value="⎯">⎯ (U+23AF — Horizontal Line Extension)</option>
+          <option value="⎺">⎺ (U+23BA — קו עליון)</option>
+          <option value="−">− (U+2212 — Minus Sign)</option>
+          <option value="‾">‾ (U+203E — Overline)</option>
+        </select>
+      </div>
+
+      <!-- Radical Symbol + Padding -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-medium text-[#54656f] dark:text-[#8696a0]">תו שורש</label>
+          <select id="sqrtCharSelect" class="rounded-md border border-slate-300 dark:border-[#2a3942] bg-[#f0f2f5] dark:bg-[#111b21] px-2 py-1.5 text-xs focus:outline-none focus:border-[#00a884]">
+            <option value="⎷" selected>⎷ (U+23B7)</option>
+            <option value="√">√ (U+221A)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-medium text-[#54656f] dark:text-[#8696a0]">ריווח שברים</label>
+          <select id="paddingSelect" class="rounded-md border border-slate-300 dark:border-[#2a3942] bg-[#f0f2f5] dark:bg-[#111b21] px-2 py-1.5 text-xs focus:outline-none focus:border-[#00a884]">
+            <option value="0">קומפקטי (+0)</option>
+            <option value="1" selected>מרווח (+1 לכל צד)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Help Modal Button & BiDi Inspector -->
+      <div class="sm:col-span-2 flex items-center justify-between pt-1.5 border-t border-slate-200 dark:border-[#2a3942] gap-2">
+        <button id="openHelpBtn" type="button"
+          class="px-3 py-1.5 rounded-md bg-[#00a884]/15 hover:bg-[#00a884]/25 text-[#008069] dark:text-[#00a884] text-xs font-semibold flex items-center gap-1.5 transition">
+          <span>❓</span>
+          <span>איך זה עובד?</span>
+        </button>
+
+        <button id="inspectBidiBtn" type="button"
+          class="px-3 py-1.5 rounded-md bg-[#f0f2f5] dark:bg-[#111b21] border border-slate-200 dark:border-[#2a3942] text-[#54656f] dark:text-[#8696a0] text-xs font-medium hover:text-[#111b21] dark:hover:text-white transition">
+          הצג תווים נסתרים
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-4 py-3 flex flex-col gap-3">
+
+    <!-- Direct Equation Editor Card -->
+    <div id="editorCard" class="bg-white dark:bg-[#202c33] rounded-lg border-2 border-slate-200 dark:border-[#2a3942] focus-within:border-[#00a884] dark:focus-within:border-[#00a884] transition-colors shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-3 py-1.5 border-b border-slate-100 dark:border-[#2a3942] bg-[#f8f9fa] dark:bg-[#1a242a] gap-2">
+        <span class="text-xs font-medium text-[#54656f] dark:text-[#8696a0]">משוואה</span>
+        <div class="flex items-center gap-1.5">
+          <!-- Hidden Direct LaTeX Toggle -->
+          <button id="toggleRawLatexBtn" type="button" title="עריכת קוד LaTeX ישירה"
+            class="px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-slate-200/70 dark:bg-[#2a3942] text-[#54656f] dark:text-[#aebac1] hover:bg-slate-300/70 dark:hover:bg-[#374854] transition">
+            LaTeX
+          </button>
+
+          <button id="clearBtn" type="button" title="נקה הכל"
+            class="px-2 py-0.5 rounded text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+            נקה
+          </button>
+        </div>
+      </div>
+
+      <!-- Direct WYSIWYG Math Field (with graceful offline textarea fallback) -->
+      <div id="mathFieldContainer" class="relative px-1 py-0.5">
+        <math-field id="mathField" placeholder="\text{הקלידו משוואה...}"></math-field>
+        <textarea id="fallbackInput" rows="2" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off"
+          placeholder="הקלידו משוואה בעזרת המקלדת למטה..."
+          class="hidden w-full font-mono text-base bg-transparent px-3 py-3 text-left focus:outline-none resize-none"></textarea>
+      </div>
+
+      <!-- Hidden Direct LaTeX Editor (Expandable on demand) -->
+      <div id="rawLatexPanel" class="hidden border-t border-slate-200 dark:border-[#2a3942] bg-[#f8f9fa] dark:bg-[#111b21] px-3 py-2">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] text-[#54656f] dark:text-[#8696a0]">עריכה / הדבקה ישירה של LaTeX</span>
+          <span class="text-[10px] font-mono text-[#8696a0]" dir="ltr">Standard LaTeX</span>
+        </div>
+        <textarea id="rawLatexInput" rows="2" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off"
+          placeholder="x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}"
+          class="w-full font-mono text-xs sm:text-sm bg-white dark:bg-[#202c33] border border-slate-300 dark:border-[#2a3942] rounded-md px-2.5 py-1.5 text-left focus:outline-none focus:border-[#00a884] resize-y"></textarea>
+      </div>
+    </div>
+
+    <!-- Authentic WhatsApp Live Preview & Actions -->
+    <div class="rounded-lg overflow-hidden border border-slate-200 dark:border-[#2a3942] shadow-sm bg-white dark:bg-[#202c33]">
+      <div class="px-3 py-1.5 border-b border-slate-200/80 dark:border-[#2a3942] flex items-center justify-between bg-[#f8f9fa] dark:bg-[#1a242a]">
+        <span class="text-xs font-medium text-[#54656f] dark:text-[#8696a0]">תצוגה מקדימה בווטסאפ</span>
+        <span class="text-[11px] text-[#8696a0]">מתעדכן בזמן אמת</span>
+      </div>
+
+      <!-- WhatsApp Wallpaper + Outgoing Bubble -->
+      <div class="wa-wallpaper px-4 py-4 sm:px-5 sm:py-5 flex justify-start min-h-[120px] items-center">
+        <div class="wa-bubble mr-2">
+          <div id="waEquationPreview" class="wa-mono overflow-x-auto hidden"></div>
+          <div id="waEmptyState" class="text-xs text-[#54656f] dark:text-[#aebac1] py-1">
+            המשוואה תופיע כאן כפי שתיראה בווטסאפ
+          </div>
+          <!-- Timestamp & Blue Double Checkmarks -->
+          <div class="flex items-center justify-end gap-1 mt-1 -mb-0.5 text-[11px] leading-none text-[#667781] dark:text-white/60 select-none">
+            <span id="waTime">17:15</span>
+            <svg class="w-[15px] h-[11px] text-[#53bdeb]" viewBox="0 0 16 11" fill="currentColor">
+              <path d="M11.071.653a.457.457 0 0 0-.304-.102.493.493 0 0 0-.381.178l-6.19 7.636-2.405-2.272a.463.463 0 0 0-.336-.146.47.47 0 0 0-.343.146l-.311.31a.445.445 0 0 0-.14.337c0 .136.047.25.14.343l2.996 2.996a.724.724 0 0 0 .501.203.697.697 0 0 0 .546-.266l6.646-8.417a.497.497 0 0 0 .108-.299.441.441 0 0 0-.19-.374l-.363-.273zm3.621 0a.457.457 0 0 0-.304-.102.493.493 0 0 0-.381.178l-6.19 7.636-1.2-1.134-.635.784 1.547 1.547a.724.724 0 0 0 .501.203.697.697 0 0 0 .546-.266l6.646-8.417a.497.497 0 0 0 .108-.299.441.441 0 0 0-.19-.374l-.363-.273z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden BiDi Inspector Panel -->
+      <div id="bidiInspector" class="hidden bg-[#111b21] text-[#e9edef] px-3 py-2.5 border-t border-[#2a3942]">
+        <div class="text-[11px] text-[#8696a0] mb-1.5 flex items-center justify-between">
+          <span>תווים גולמיים שמועתקים ללוח:</span>
+          <span class="font-mono text-[10px]" dir="ltr">LRM=U+200E | LRI=U+2066 | PDI=U+2069</span>
+        </div>
+        <pre id="bidiInspectorContent" dir="ltr" class="font-mono text-xs overflow-x-auto leading-relaxed whitespace-pre text-left"></pre>
+      </div>
+
+      <!-- Primary Action Buttons: "העתק" & "שלח" -->
+      <div class="p-2.5 border-t border-slate-200 dark:border-[#2a3942] flex items-center gap-2 bg-white dark:bg-[#202c33]">
+        <button id="copyBtn" type="button"
+          class="flex-1 py-2.5 px-4 rounded-md bg-[#00a884] hover:bg-[#008f70] active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>העתק</span>
+        </button>
+
+        <a id="waShareBtn" href="https://wa.me/" target="_blank" rel="noopener noreferrer"
+          class="py-2.5 px-5 rounded-md bg-[#f0f2f5] dark:bg-[#2a3942] hover:bg-slate-200 dark:hover:bg-[#374854] text-[#111b21] dark:text-[#e9edef] font-semibold text-sm flex items-center justify-center gap-2 transition shrink-0">
+          <span>שלח</span>
+          <svg class="w-4 h-4 text-[#00a884]" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.078c-.25.703-1.438 1.344-1.984 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1.016-.328-1.75-.641-3.078-1.328-5.094-4.438-5.25-4.641-.156-.203-1.25-1.672-1.25-3.188s.797-2.266 1.078-2.578c.281-.312.625-.391.828-.391.203 0 .422.016.609.016.188 0 .453-.078.703.531.25.609.859 2.109.938 2.266.078.156.125.344.016.547-.109.203-.156.344-.312.516-.156.172-.328.391-.469.516-.156.156-.328.328-.141.656.188.328.828 1.375 1.781 2.219 1.234 1.094 2.266 1.438 2.594 1.594.328.156.516.141.703-.078.188-.219.812-.953 1.031-1.281.219-.328.438-.266.734-.156.297.109 1.891.891 2.219 1.047.328.156.547.234.625.375.078.141.078.812-.172 1.516z"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Always-Visible Built-In GeoGebra-Inspired Math Keyboard -->
+  <section id="mathKeyboardSection" class="sticky bottom-0 z-20 ggb-kb-shell shadow-[0_-2px_12px_rgba(0,0,0,0.08)]">
+    <div class="max-w-3xl mx-auto">
+      <!-- Switcher Bar -->
+      <div class="flex items-center justify-between px-2 bg-white dark:bg-[#202c33] border-b border-slate-200 dark:border-[#2a3942]">
+        <div class="flex items-center" role="tablist" dir="ltr">
+          <button type="button" data-tab="123" class="kb-tab px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-[#00a884] text-[#008069] dark:text-[#00a884]">123</button>
+          <button type="button" data-tab="fx" class="kb-tab px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-[#54656f] dark:text-[#8696a0] hover:text-[#111b21] dark:hover:text-white">f(x)</button>
+          <button type="button" data-tab="abc" class="kb-tab px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-[#54656f] dark:text-[#8696a0] hover:text-[#111b21] dark:hover:text-white">ABC</button>
+          <button type="button" data-tab="sym" class="kb-tab px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-[#54656f] dark:text-[#8696a0] hover:text-[#111b21] dark:hover:text-white">#&amp;¬</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 py-1">
+          <!-- Collapse/Expand Button -->
+          <button id="kbCollapseBtn" type="button" title="הסתר / הצג מקלדת"
+            class="w-7 h-7 rounded flex items-center justify-center text-[#54656f] dark:text-[#8696a0] hover:bg-[#f0f2f5] dark:hover:bg-[#2a3942] text-xs transition">
+            ▼
+          </button>
+        </div>
+      </div>
+
+      <!-- Keyboard Grid Body (Strictly LTR, Dead-Centered Keys) -->
+      <div id="kbContainer" dir="ltr" class="p-1.5 sm:p-2"></div>
+    </div>
+  </section>
+
+  <!-- Friendly "How It Works" Modal -->
+  <div id="helpModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#202c33] rounded-lg max-w-md w-full shadow-xl border border-slate-200 dark:border-[#2a3942] overflow-hidden">
+      <div class="px-4 py-3 bg-[#008069] dark:bg-[#1a242a] text-white flex items-center justify-between">
+        <h2 class="font-semibold text-base">איך זה עובד?</h2>
+        <button id="closeHelpBtn" type="button" class="text-white/80 hover:text-white text-lg leading-none px-1">✕</button>
+      </div>
+      <div class="p-4 text-sm space-y-3 text-[#111b21] dark:text-[#e9edef] leading-relaxed">
+        <p>בווטסאפ אי אפשר לכתוב שברים, שורשים או אינטגרלים בצורה רגילה — האפליקציה הזו הופכת כל משוואה לצורה מסודרת שווטסאפ יודע להציג.</p>
+        <ol class="list-decimal list-inside space-y-1.5 text-[13.5px]">
+          <li><strong>כותבים משוואה</strong> למעלה בעזרת המקלדת המתמטית למטה (או מדביקים קוד LaTeX).</li>
+          <li><strong>רואים מיד</strong> בתצוגה המקדימה איך ההודעה תיראה בווטסאפ.</li>
+          <li>לוחצים <strong>"העתק"</strong> ומדביקים בצ'אט, או לוחצים <strong>"שלח"</strong> כדי לפתוח ישירות בווטסאפ.</li>
+        </ol>
+        <div class="p-2.5 rounded-md bg-[#f0f2f5] dark:bg-[#111b21] text-xs text-[#54656f] dark:text-[#8696a0]">
+          <strong>איך זה שומר על היישור בעברית?</strong><br />
+          כל הסמלים לקוחים מתווי <em>Mathematical Operators</em> ו-<em>Miscellaneous Technical</em> של Unicode (שורש ⎷, קו שבר ⎯, אינטגרל ⌠⎮⌡ וסוגריים ⎛⎜⎝), מיושרים בגופן ברוחב קבוע ונעולים בתווי כיווניות בלתי־נראים (LRM/LRI/PDI) כדי ששום שורה לא תתהפך בצ'אט עברי.
+        </div>
+      </div>
+      <div class="px-4 py-2.5 border-t border-slate-200 dark:border-[#2a3942] flex justify-end">
+        <button id="closeHelpFooterBtn" type="button"
+          class="px-4 py-1.5 rounded-md bg-[#00a884] hover:bg-[#008f70] text-white text-sm font-medium transition">
+          הבנתי
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LATEX -> 2D UNICODE ENGINE                                            -->
+  <!-- Strictly Mathematical Operators (U+22xx) + Misc Technical (U+23xx)    -->
+  <!-- Zero Box Drawing characters (U+25xx) anywhere!                        -->
+  <!-- ===================================================================== -->
+  <script>
+    'use strict';
+
+    // -----------------------------------------------------------------------
+    // 1. UNICODE TABLES
+    // -----------------------------------------------------------------------
+    const SUPERSCRIPTS = {
+      '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+      '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+      '+': '⁺', '-': '⁻', '−': '⁻', '=': '⁼', '(': '⁽', ')': '⁾',
+      'a': 'ᵃ', 'b': 'ᵇ', 'c': 'ᶜ', 'd': 'ᵈ', 'e': 'ᵉ', 'f': 'ᶠ',
+      'g': 'ᵍ', 'h': 'ʰ', 'i': 'ⁱ', 'j': 'ʲ', 'k': 'ᵏ', 'l': 'ˡ',
+      'm': 'ᵐ', 'n': 'ⁿ', 'o': 'ᵒ', 'p': 'ᵖ', 'r': 'ʳ', 's': 'ˢ',
+      't': 'ᵗ', 'u': 'ᵘ', 'v': 'ᵛ', 'w': 'ʷ', 'x': 'ˣ', 'y': 'ʸ',
+      'z': 'ᶻ', 'A': 'ᴬ', 'B': 'ᴮ', 'D': 'ᴰ', 'E': 'ᴱ', 'G': 'ᴳ',
+      'H': 'ᴴ', 'I': 'ᴵ', 'J': 'ᴶ', 'K': 'ᴷ', 'L': 'ᴸ', 'M': 'ᴹ',
+      'N': 'ᴺ', 'O': 'ᴼ', 'P': 'ᴾ', 'R': 'ᴿ', 'T': 'ᵀ', 'U': 'ᵁ',
+      'V': 'ⱽ', 'W': 'ᵂ', ' ': ' ', '°': '°', '′': '′',
+      'β': 'ᵝ', 'γ': 'ᵞ', 'δ': 'ᵟ', 'θ': 'ᶿ', 'φ': 'ᵠ', 'χ': 'ᵡ'
+    };
+
+    const SUBSCRIPTS = {
+      '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄',
+      '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉',
+      '+': '₊', '-': '₋', '−': '₋', '=': '₌', '(': '₍', ')': '₎',
+      'a': 'ₐ', 'e': 'ₑ', 'h': 'ₕ', 'i': 'ᵢ', 'j': 'ⱼ', 'k': 'ₖ',
+      'l': 'ₗ', 'm': 'ₘ', 'n': 'ₙ', 'o': 'ₒ', 'p': 'ₚ', 'r': 'ᵣ',
+      's': 'ₛ', 't': 'ₜ', 'u': 'ᵤ', 'v': 'ᵥ', 'x': 'ₓ', ' ': ' ',
+      'β': 'ᵦ', 'γ': 'ᵧ', 'ρ': 'ᵨ', 'φ': 'ᵩ', 'χ': 'ᵪ'
+    };
+
+    const BLACKBOARD_BOLD = {
+      'R': 'ℝ', 'N': 'ℕ', 'Z': 'ℤ', 'Q': 'ℚ', 'C': 'ℂ', 'H': 'ℍ', 'P': 'ℙ',
+      'A': '𝔸', 'B': '𝔹', 'D': '𝔻', 'E': '𝔼', 'F': '𝔽', 'G': '𝔾', 'I': '𝕀',
+      'J': '𝕁', 'K': '𝕂', 'L': '𝕃', 'M': '𝕄', 'O': '𝕆', 'S': '𝕊', 'T': '𝕋',
+      'U': '𝕌', 'V': '𝕍', 'W': '𝕎', 'X': '𝕏', 'Y': '𝕐'
+    };
+
+    const LATEX_SYMBOLS = {
+      alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε',
+      zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ',
+      lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', varpi: 'ϖ',
+      rho: 'ρ', varrho: 'ϱ', sigma: 'σ', varsigma: 'ς', tau: 'τ', upsilon: 'υ',
+      phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+      Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ',
+      Pi: 'Π', Sigma: 'Σ', Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+      pm: '±', mp: '∓', times: '×', cdot: '⋅', div: '÷', ast: '∗', star: '⋆',
+      circ: '∘', bullet: '∙', oplus: '⊕', otimes: '⊗', ominus: '⊖', odot: '⊙',
+      neq: '≠', ne: '≠', le: '≤', leq: '≤', ge: '≥', geq: '≥',
+      approx: '≈', equiv: '≡', sim: '∼', simeq: '≃', cong: '≅', propto: '∝',
+      ll: '≪', gg: '≫', perp: '⊥', parallel: '∥', mid: '∣', nmid: '∤',
+      infty: '∞', partial: '∂', nabla: '∇',
+      int: '∫', iint: '∬', iiint: '∭', oint: '∮',
+      sum: '∑', prod: '∏', coprod: '∐', bigcup: '⋃', bigcap: '⋂',
+      forall: '∀', exists: '∃', nexists: '∄',
+      in: '∈', notin: '∉', ni: '∋',
+      subset: '⊂', subseteq: '⊆', supset: '⊃', supseteq: '⊇',
+      cup: '∪', cap: '∩', setminus: '∖', emptyset: '∅', varnothing: '∅',
+      land: '∧', wedge: '∧', lor: '∨', vee: '∨', lnot: '¬', neg: '¬',
+      therefore: '∴', because: '∵', angle: '∠',
+      vdots: '⋮', cdots: '⋯', ddots: '⋱', ldots: '…', dots: '…',
+      to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔',
+      Rightarrow: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔',
+      implies: '⇒', iff: '⇔', mapsto: '↦', uparrow: '↑', downarrow: '↓',
+      lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉',
+      langle: '〈', rangle: '〉',
+      '{': '{', '}': '}', '|': '‖', '%': '%', '&': '&', '#': '#', '_': '_', '$': '$',
+      lbrace: '{', rbrace: '}', lvert: '|', rvert: '|', lVert: '‖', rVert: '‖',
+      degree: '°', prime: '′', hbar: 'ℏ', ell: 'ℓ', Re: 'ℜ', Im: 'ℑ', aleph: 'ℵ'
+    };
+
+    const STANDARD_FUNCS = new Set([
+      'sin', 'cos', 'tan', 'cot', 'sec', 'csc',
+      'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'coth',
+      'log', 'ln', 'exp', 'lim', 'limsup', 'liminf',
+      'det', 'dim', 'gcd', 'lcm', 'max', 'min', 'sup', 'inf', 'arg', 'deg', 'mod', 'Pr'
+    ]);
+
+    const LIMIT_FUNCS = new Set(['lim', 'limsup', 'liminf', 'max', 'min', 'sup', 'inf']);
+
+    const IGNORED_COMMANDS = new Set([
+      'displaystyle', 'textstyle', 'scriptstyle', 'scriptscriptstyle',
+      'limits', 'nolimits', 'big', 'Big', 'bigg', 'Bigg', 'bigl', 'bigr', 'Bigl', 'Bigr',
+      'biggl', 'biggr', 'Biggl', 'Biggr', 'rm', 'it', 'bf', 'sf', 'tt', 'notag', 'nonumber'
+    ]);
+
+    const SPACING_COMMANDS = {
+      ',': ' ', ';': ' ', ':': ' ', '!': '', ' ': ' ', 'quad': '  ', 'qquad': '    '
+    };
+
+    const RELATION_OPS = new Set([
+      '=', '<', '>', '≤', '≥', '≠', '≈', '≡', '∼', '≃', '≅', '∝',
+      '→', '←', '↔', '⇒', '⇐', '⇔', '↦', '∈', '∉', '⊂', '⊆', '⊃', '⊇',
+      '∪', '∩', '∧', '∨', '⊥', '∥'
+    ]);
+
+    // -----------------------------------------------------------------------
+    // 2. VISUAL WIDTH & BOX LAYOUT ENGINE
+    // -----------------------------------------------------------------------
+    function visualWidth(str) {
+      let width = 0;
+      for (const ch of str) {
+        const cp = ch.codePointAt(0);
+        if ((cp >= 0x0300 && cp <= 0x036F) || (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x2066 && cp <= 0x2069)) {
+          continue;
+        }
+        width += 1;
+      }
+      return width;
+    }
+
+    function padRight(str, targetWidth) {
+      const diff = targetWidth - visualWidth(str);
+      return diff > 0 ? str + ' '.repeat(diff) : str;
+    }
+
+    function padCenter(str, targetWidth) {
+      const diff = targetWidth - visualWidth(str);
+      if (diff <= 0) return str;
+      const left = Math.floor(diff / 2);
+      const right = diff - left;
+      return ' '.repeat(left) + str + ' '.repeat(right);
+    }
+
+    class Box {
+      constructor(lines, baseline = 0) {
+        this.lines = lines.length ? lines : [''];
+        this.width = Math.max(0, ...this.lines.map(visualWidth));
+        this.lines = this.lines.map(l => padRight(l, this.width));
+        this.height = this.lines.length;
+        this.baseline = Math.max(0, Math.min(this.height - 1, baseline));
+      }
+
+      static fromText(text) { return new Box([text], 0); }
+      static empty() { return new Box([''], 0); }
+
+      static hstack(boxes) {
+        const valid = boxes.filter(b => b && (b.width > 0 || b.height > 1));
+        if (valid.length === 0) return Box.empty();
+        if (valid.length === 1) return valid[0];
+
+        const maxAbove = Math.max(...valid.map(b => b.baseline));
+        const maxBelow = Math.max(...valid.map(b => b.height - 1 - b.baseline));
+        const totalHeight = maxAbove + 1 + maxBelow;
+        const resultLines = Array(totalHeight).fill('');
+
+        for (const box of valid) {
+          const topPad = maxAbove - box.baseline;
+          const emptyRow = ' '.repeat(box.width);
+          for (let r = 0; r < totalHeight; r++) {
+            const srcRow = r - topPad;
+            resultLines[r] += (srcRow >= 0 && srcRow < box.height) ? box.lines[srcRow] : emptyRow;
+          }
+        }
+        return new Box(resultLines, maxAbove);
+      }
+
+      static vstack(boxes, baseline, align = 'center') {
+        const width = Math.max(0, ...boxes.map(b => b.width));
+        const lines = [];
+        for (const box of boxes) {
+          for (const line of box.lines) {
+            lines.push(align === 'left' ? padRight(line, width) : padCenter(line, width));
+          }
+        }
+        return new Box(lines, baseline);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. RECURSIVE DESCENT LATEX PARSER
+    // -----------------------------------------------------------------------
+    function preprocessLatex(raw) {
+      let s = (raw || '').trim();
+      s = s.replace(/\\placeholder\{[^}]*\}/g, '□');
+      s = s.replace(/\\exponentialE/g, 'e').replace(/\\imaginaryI/g, 'i').replace(/\\differentialD/g, 'd');
+      if (s.startsWith('$$') && s.endsWith('$$') && s.length >= 4) s = s.slice(2, -2).trim();
+      else if (s.startsWith('\\[') && s.endsWith('\\]') && s.length >= 4) s = s.slice(2, -2).trim();
+      else if (s.startsWith('\\(') && s.endsWith('\\)') && s.length >= 4) s = s.slice(2, -2).trim();
+      else if (s.startsWith('$') && s.endsWith('$') && s.length >= 2) s = s.slice(1, -1).trim();
+      return s;
+    }
+
+    class LatexParser {
+      constructor(input) {
+        this.s = input;
+        this.i = 0;
+        this.n = input.length;
+      }
+
+      peek() { return this.i < this.n ? this.s[this.i] : null; }
+      next() { return this.i < this.n ? this.s[this.i++] : null; }
+      skipSpaces() { while (this.i < this.n && /\s/.test(this.s[this.i])) this.i++; }
+
+      parseSequence(stopTokens = []) {
+        const nodes = [];
+        while (this.i < this.n) {
+          this.skipSpaces();
+          if (this.i >= this.n) break;
+          let stopped = false;
+          for (const st of stopTokens) {
+            if (this.s.startsWith(st, this.i)) { stopped = true; break; }
+          }
+          if (stopped) break;
+          if (this.peek() === '}') break;
+
+          const atom = this.parseAtomWithScripts();
+          if (atom) nodes.push(atom);
+        }
+        return { type: 'seq', items: nodes };
+      }
+
+      parseAtomWithScripts() {
+        const base = this.parseAtom();
+        if (!base) return null;
+
+        let sup = null, sub = null;
+        while (this.i < this.n) {
+          this.skipSpaces();
+          const ch = this.peek();
+          if (ch === '^' && !sup) {
+            this.next();
+            sup = this.parseGroupOrSingle();
+          } else if (ch === '_' && !sub) {
+            this.next();
+            sub = this.parseGroupOrSingle();
+          } else if (ch === "'") {
+            this.next();
+            const primeNode = { type: 'text', value: '′' };
+            sup = sup ? { type: 'seq', items: [sup, primeNode] } : primeNode;
+          } else {
+            break;
+          }
+        }
+        return (sup || sub) ? { type: 'script', base, sup, sub } : base;
+      }
+
+      parseGroupOrSingle() {
+        this.skipSpaces();
+        if (this.peek() === '{') {
+          this.next();
+          const content = this.parseSequence(['}']);
+          if (this.peek() === '}') this.next();
+          return content;
+        }
+        return this.parseAtom() || { type: 'text', value: '' };
+      }
+
+      parseOptionalBracket() {
+        this.skipSpaces();
+        if (this.peek() === '[') {
+          this.next();
+          const content = this.parseSequence([']']);
+          if (this.peek() === ']') this.next();
+          return content;
+        }
+        return null;
+      }
+
+      readCommandName() {
+        if (this.i >= this.n) return '';
+        const ch = this.s[this.i];
+        if (/[a-zA-Z]/.test(ch)) {
+          let start = this.i;
+          while (this.i < this.n && /[a-zA-Z]/.test(this.s[this.i])) this.i++;
+          return this.s.slice(start, this.i);
+        }
+        this.i++;
+        return ch;
+      }
+
+      parseRawGroupText() {
+        this.skipSpaces();
+        if (this.peek() !== '{') return this.next() || '';
+        this.next();
+        let depth = 1, out = '';
+        while (this.i < this.n && depth > 0) {
+          const c = this.next();
+          if (c === '{') { depth++; out += c; }
+          else if (c === '}') { depth--; if (depth > 0) out += c; }
+          else out += c;
+        }
+        return out;
+      }
+
+      parseDelimiterToken() {
+        this.skipSpaces();
+        const ch = this.peek();
+        if (!ch) return '.';
+        if (ch === '\\') {
+          this.next();
+          const cmd = this.readCommandName();
+          return LATEX_SYMBOLS[cmd] || cmd;
+        }
+        this.next();
+        return ch;
+      }
+
+      parseAtom() {
+        this.skipSpaces();
+        const ch = this.peek();
+        if (!ch) return null;
+
+        if (ch === '{') {
+          this.next();
+          const seq = this.parseSequence(['}']);
+          if (this.peek() === '}') this.next();
+          return seq;
+        }
+
+        if (ch === '\\') {
+          this.next();
+          const cmd = this.readCommandName();
+
+          if (IGNORED_COMMANDS.has(cmd)) return null;
+          if (cmd in SPACING_COMMANDS) {
+            return SPACING_COMMANDS[cmd] ? { type: 'space', value: SPACING_COMMANDS[cmd] } : null;
+          }
+          if (cmd === 'hspace' || cmd === 'vspace') {
+            this.parseRawGroupText();
+            return { type: 'space', value: ' ' };
+          }
+          if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac' || cmd === 'cfrac') {
+            return { type: 'frac', num: this.parseGroupOrSingle(), den: this.parseGroupOrSingle() };
+          }
+          if (cmd === 'binom' || cmd === 'dbinom' || cmd === 'tbinom') {
+            return { type: 'binom', top: this.parseGroupOrSingle(), bottom: this.parseGroupOrSingle() };
+          }
+          if (cmd === 'sqrt') {
+            return { type: 'sqrt', index: this.parseOptionalBracket(), body: this.parseGroupOrSingle() };
+          }
+          if (cmd === 'overset' || cmd === 'stackrel') {
+            return { type: 'stack', pos: 'over', label: this.parseGroupOrSingle(), body: this.parseGroupOrSingle() };
+          }
+          if (cmd === 'underset') {
+            return { type: 'stack', pos: 'under', label: this.parseGroupOrSingle(), body: this.parseGroupOrSingle() };
+          }
+          if (cmd === 'left') {
+            const leftDelim = this.parseDelimiterToken();
+            const body = this.parseSequence(['\\right']);
+            let rightDelim = '.';
+            if (this.s.startsWith('\\right', this.i)) {
+              this.i += 6;
+              rightDelim = this.parseDelimiterToken();
+            }
+            return { type: 'delim', left: leftDelim, right: rightDelim, body };
+          }
+          if (cmd === 'right') {
+            this.parseDelimiterToken();
+            return null;
+          }
+          if (cmd === 'begin') {
+            const env = this.parseRawGroupText().trim();
+            if (env === 'array') this.parseRawGroupText();
+            const endTag = `\\end{${env}}`;
+            const rows = [];
+            let currentRow = [];
+            while (this.i < this.n && !this.s.startsWith(endTag, this.i)) {
+              const cell = this.parseSequence(['&', '\\\\', endTag]);
+              currentRow.push(cell);
+              if (this.s.startsWith('&', this.i)) {
+                this.i++;
+              } else if (this.s.startsWith('\\\\', this.i)) {
+                this.i += 2;
+                this.parseOptionalBracket();
+                rows.push(currentRow);
+                currentRow = [];
+              } else break;
+            }
+            if (currentRow.length > 0) rows.push(currentRow);
+            if (this.s.startsWith(endTag, this.i)) this.i += endTag.length;
+            return { type: 'env', env, rows };
+          }
+          if (['overline', 'bar', 'underline', 'vec', 'hat', 'tilde', 'dot', 'ddot', 'overbrace', 'underbrace'].includes(cmd)) {
+            return { type: 'accent', kind: cmd, body: this.parseGroupOrSingle() };
+          }
+          if (['text', 'mathrm', 'operatorname', 'mathbf', 'mathit', 'mathsf', 'mathtt', 'mathcal', 'mathfrak'].includes(cmd)) {
+            return { type: 'text', value: this.parseRawGroupText() };
+          }
+          if (cmd === 'mathbb') {
+            const txt = this.parseRawGroupText();
+            return { type: 'text', value: [...txt].map(c => BLACKBOARD_BOLD[c] || c).join('') };
+          }
+          if (STANDARD_FUNCS.has(cmd)) return { type: 'func', name: cmd };
+          if (['sum', 'prod', 'coprod', 'bigcup', 'bigcap', 'int', 'iint', 'iiint', 'oint'].includes(cmd)) {
+            return { type: 'bigop', cmd, symbol: LATEX_SYMBOLS[cmd] };
+          }
+          if (cmd in LATEX_SYMBOLS) return { type: 'symbol', value: LATEX_SYMBOLS[cmd] };
+          return { type: 'text', value: cmd };
+        }
+
+        this.next();
+        return { type: 'char', value: ch };
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. 2D UNICODE RENDERER (No Box Drawing!)
+    // -----------------------------------------------------------------------
+    function mapToInlineScript(text, table) {
+      let out = '';
+      for (const ch of text) {
+        if (!(ch in table)) return null;
+        out += table[ch];
+      }
+      return out;
+    }
+
+    function wrapWithDelimiters(box, left, right) {
+      const h = box.height;
+      if (h <= 1) {
+        const l = left === '.' ? '' : left;
+        const r = right === '.' ? '' : right;
+        return Box.hstack([l ? Box.fromText(l) : null, box, r ? Box.fromText(r) : null]);
+      }
+
+      const buildSide = (delim) => {
+        if (!delim || delim === '.') return null;
+        const lines = [];
+        for (let r = 0; r < h; r++) {
+          const isTop = r === 0, isBot = r === h - 1, isMid = r === Math.floor(h / 2);
+          if (delim === '(') lines.push(isTop ? '⎛' : isBot ? '⎝' : '⎜');
+          else if (delim === ')') lines.push(isTop ? '⎞' : isBot ? '⎠' : '⎟');
+          else if (delim === '[') lines.push(isTop ? '⎡' : isBot ? '⎣' : '⎢');
+          else if (delim === ']') lines.push(isTop ? '⎤' : isBot ? '⎦' : '⎥');
+          else if (delim === '{') lines.push(h === 2 ? (isTop ? '⎧' : '⎩') : (isTop ? '⎧' : isBot ? '⎩' : isMid ? '⎨' : '⎪'));
+          else if (delim === '}') lines.push(h === 2 ? (isTop ? '⎫' : '⎭') : (isTop ? '⎫' : isBot ? '⎭' : isMid ? '⎬' : '⎪'));
+          else if (delim === '⌊') lines.push(isBot ? '⎣' : '⎢');
+          else if (delim === '⌋') lines.push(isBot ? '⎦' : '⎥');
+          else if (delim === '⌈') lines.push(isTop ? '⎡' : '⎢');
+          else if (delim === '⌉') lines.push(isTop ? '⎤' : '⎥');
+          else if (delim === '|') lines.push('⎮');
+          else if (delim === '‖') lines.push('∥');
+          else lines.push(delim);
+        }
+        return new Box(lines, box.baseline);
+      };
+
+      return Box.hstack([buildSide(left), box, buildSide(right)]);
+    }
+
+    function renderIntegral(cmd, supNode, subNode, integrandHeight, integrandBase, opts) {
+      const count = cmd === 'iiint' ? 3 : cmd === 'iint' ? 2 : 1;
+      const h = Math.max(3, integrandHeight);
+      const base = Math.max(1, Math.min(h - 2, integrandBase));
+
+      const symLines = [];
+      for (let r = 0; r < h; r++) {
+        if (cmd === 'oint' && r === base) symLines.push('∮');
+        else if (r === 0) symLines.push('⌠'.repeat(count));
+        else if (r === h - 1) symLines.push('⌡'.repeat(count));
+        else symLines.push('⎮'.repeat(count));
+      }
+
+      const supBox = supNode ? renderNode(supNode, opts) : null;
+      const subBox = subNode ? renderNode(subNode, opts) : null;
+
+      if ((!supBox || supBox.height === 1) && (!subBox || subBox.height === 1)) {
+        let supStr = '';
+        let subStr = '';
+        if (supBox) {
+          const raw = supBox.lines[0].trim();
+          supStr = mapToInlineScript(raw, SUPERSCRIPTS) || raw;
+        }
+        if (subBox) {
+          const raw = subBox.lines[0].trim();
+          subStr = mapToInlineScript(raw, SUBSCRIPTS) || raw;
+        }
+        const limW = Math.max(visualWidth(supStr), visualWidth(subStr));
+        const lines = symLines.map((s, r) => {
+          if (r === 0) return s + padRight(supStr, limW);
+          if (r === h - 1) return s + padRight(subStr, limW);
+          return s + ' '.repeat(limW);
+        });
+        return new Box(lines, base);
+      }
+
+      const stack = [];
+      let baseIdx = 0;
+      if (supBox) { stack.push(supBox); baseIdx += supBox.height; }
+      stack.push(new Box(symLines, base));
+      if (subBox) stack.push(subBox);
+      return Box.vstack(stack, baseIdx + base, 'center');
+    }
+
+    function renderNode(node, opts) {
+      if (!node) return Box.empty();
+
+      switch (node.type) {
+        case 'char':
+        case 'text':
+        case 'symbol':
+        case 'space':
+          return Box.fromText(node.value);
+
+        case 'func':
+          return Box.fromText(node.name);
+
+        case 'bigop':
+          if (node.cmd.endsWith('int')) return renderIntegral(node.cmd, null, null, 3, 1, opts);
+          return Box.fromText(node.symbol);
+
+        case 'seq': {
+          const items = node.items;
+          if (!items.length) return Box.empty();
+          const boxes = [];
+
+          for (let i = 0; i < items.length; i++) {
+            const cur = items[i];
+            const prev = i > 0 ? items[i - 1] : null;
+            const nextItem = i + 1 < items.length ? items[i + 1] : null;
+
+            const isInt = (cur.type === 'bigop' && cur.cmd.endsWith('int')) ||
+                          (cur.type === 'script' && cur.base.type === 'bigop' && cur.base.cmd.endsWith('int'));
+
+            if (isInt) {
+              const cmd = cur.type === 'bigop' ? cur.cmd : cur.base.cmd;
+              const supNode = cur.type === 'script' ? cur.sup : null;
+              const subNode = cur.type === 'script' ? cur.sub : null;
+              const nextBox = nextItem ? renderNode(nextItem, opts) : null;
+              const intBox = renderIntegral(
+                cmd, supNode, subNode,
+                nextBox ? nextBox.height : 3,
+                nextBox ? nextBox.baseline : 1,
+                opts
+              );
+              boxes.push(intBox);
+              if (nextItem && nextItem.type !== 'space') boxes.push(Box.fromText(' '));
+              continue;
+            }
+
+            const curBox = renderNode(cur, opts);
+            const curVal = (cur.type === 'char' || cur.type === 'symbol') ? cur.value : null;
+            const prevVal = (prev && (prev.type === 'char' || prev.type === 'symbol')) ? prev.value : null;
+
+            const isRelOp = curVal && RELATION_OPS.has(curVal);
+            const isAddSub = curVal === '+' || curVal === '-' || curVal === '±' || curVal === '∓';
+            const isUnary = isAddSub && (!prev || RELATION_OPS.has(prevVal) || prevVal === '(' || prevVal === '[' || prevVal === ',');
+            const prevIsTall = boxes.length > 0 && boxes[boxes.length - 1].height > 1;
+            const nextIsTall = nextItem && (nextItem.type === 'frac' || nextItem.type === 'binom' || nextItem.type === 'env');
+
+            if (isRelOp && prev && prev.type !== 'space') boxes.push(Box.fromText(' '));
+            else if (isAddSub && !isUnary && (prevIsTall || nextIsTall) && prev && prev.type !== 'space') boxes.push(Box.fromText(' '));
+            else if (prev && prev.type === 'func' && cur.type !== 'delim' && curVal !== '(' && cur.type !== 'space') boxes.push(Box.fromText(' '));
+            else if (prev && prev.type === 'frac' && curVal === 'd' && nextItem && nextItem.type === 'char') boxes.push(Box.fromText(' '));
+
+            boxes.push(curBox);
+
+            const curIsBigOpScript = cur.type === 'script' && (
+              cur.base.type === 'bigop' || (cur.base.type === 'func' && LIMIT_FUNCS.has(cur.base.name))
+            );
+            if (isRelOp && nextItem && nextItem.type !== 'space') boxes.push(Box.fromText(' '));
+            else if (isAddSub && !isUnary && (prevIsTall || nextIsTall) && nextItem && nextItem.type !== 'space') boxes.push(Box.fromText(' '));
+            else if (curIsBigOpScript && nextItem && nextItem.type !== 'space') boxes.push(Box.fromText(' '));
+          }
+          return Box.hstack(boxes);
+        }
+
+        case 'frac': {
+          const numBox = renderNode(node.num, opts);
+          const denBox = renderNode(node.den, opts);
+          const barChar = opts.barChar || '─';
+          const padPerSide = opts.padding === 0 ? 0 : 1;
+          const barWidth = Math.max(numBox.width, denBox.width) + padPerSide * 2;
+          const barBox = Box.fromText(barChar.repeat(Math.max(1, barWidth)));
+          return Box.vstack([numBox, barBox, denBox], numBox.height, 'center');
+        }
+
+        case 'binom': {
+          const topBox = renderNode(node.top, opts);
+          const botBox = renderNode(node.bottom, opts);
+          const inner = Box.vstack([topBox, botBox], topBox.height - 1, 'center');
+          return wrapWithDelimiters(inner, '(', ')');
+        }
+
+        case 'sqrt': {
+          const bodyBox = renderNode(node.body, opts);
+          const sqrtSym = opts.sqrtChar || '⎷';
+          const sqrtBar = '_';
+          const idxBox = node.index ? renderNode(node.index, opts) : null;
+          let prefix = '';
+          if (idxBox && idxBox.height === 1) {
+            const rawIdx = idxBox.lines[0].trim();
+            prefix = mapToInlineScript(rawIdx, SUPERSCRIPTS) || rawIdx;
+          }
+
+          if (bodyBox.height === 1) {
+            const leftStr = prefix + sqrtSym;
+            const topLine = ' '.repeat(visualWidth(leftStr)) + sqrtBar.repeat(bodyBox.width);
+            const botLine = leftStr + bodyBox.lines[0];
+            return new Box([topLine, botLine], 1);
+          } else {
+            const lines = [];
+            const idxPad = prefix ? ' '.repeat(visualWidth(prefix)) : '';
+            lines.push(idxPad + ' ' + sqrtBar.repeat(bodyBox.width));
+            for (let r = 0; r < bodyBox.height; r++) {
+              if (r === bodyBox.height - 1) lines.push(idxPad + sqrtSym + bodyBox.lines[r]);
+              else if (r === 0 && prefix) lines.push(prefix + '⎮' + bodyBox.lines[r]);
+              else lines.push(idxPad + '⎮' + bodyBox.lines[r]);
+            }
+            return new Box(lines, bodyBox.baseline + 1);
+          }
+        }
+
+        case 'script': {
+          const base = node.base;
+          if (base.type === 'bigop' && base.cmd.endsWith('int')) {
+            return renderIntegral(base.cmd, node.sup, node.sub, 3, 1, opts);
+          }
+          const baseBox = renderNode(base, opts);
+          const supBox = node.sup ? renderNode(node.sup, opts) : null;
+          const subBox = node.sub ? renderNode(node.sub, opts) : null;
+
+          if (base.type === 'bigop' || (base.type === 'func' && LIMIT_FUNCS.has(base.name))) {
+            const stack = [];
+            let baseline = 0;
+            if (supBox) { stack.push(supBox); baseline += supBox.height; }
+            stack.push(baseBox);
+            if (subBox) stack.push(subBox);
+            return Box.vstack(stack, baseline, 'center');
+          }
+
+          let inlineSup = (supBox && supBox.height === 1) ? mapToInlineScript(supBox.lines[0].trim(), SUPERSCRIPTS) : null;
+          let inlineSub = (subBox && subBox.height === 1) ? mapToInlineScript(subBox.lines[0].trim(), SUBSCRIPTS) : null;
+
+          if (baseBox.height === 1 && (!supBox || inlineSup !== null) && (!subBox || inlineSub !== null)) {
+            return Box.fromText(baseBox.lines[0] + (inlineSub || '') + (inlineSup || ''));
+          }
+
+          const rightWidth = Math.max(supBox ? supBox.width : 0, subBox ? subBox.width : 0);
+          const topRows = supBox ? supBox.height : 0;
+          const botRows = subBox ? subBox.height : 0;
+          const totalH = topRows + baseBox.height + botRows;
+          const lines = [];
+
+          for (let r = 0; r < totalH; r++) {
+            let leftPart = ' '.repeat(baseBox.width);
+            let rightPart = ' '.repeat(rightWidth);
+            const baseR = r - topRows;
+            if (baseR >= 0 && baseR < baseBox.height) leftPart = baseBox.lines[baseR];
+            if (supBox && r < supBox.height) rightPart = padRight(supBox.lines[r], rightWidth);
+            const subR = r - topRows - baseBox.height;
+            if (subBox && subR >= 0 && subR < subBox.height) rightPart = padRight(subBox.lines[subR], rightWidth);
+            lines.push(leftPart + rightPart);
+          }
+          return new Box(lines, topRows + baseBox.baseline);
+        }
+
+        case 'delim':
+          return wrapWithDelimiters(renderNode(node.body, opts), node.left, node.right);
+
+        case 'stack': {
+          const bodyBox = renderNode(node.body, opts);
+          const labelBox = renderNode(node.label, opts);
+          if (node.pos === 'over') return Box.vstack([labelBox, bodyBox], labelBox.height + bodyBox.baseline, 'center');
+          return Box.vstack([bodyBox, labelBox], bodyBox.baseline, 'center');
+        }
+
+        case 'accent': {
+          const bodyBox = renderNode(node.body, opts);
+          if (node.kind === 'overline' || node.kind === 'bar') return Box.vstack([Box.fromText('‾'.repeat(Math.max(1, bodyBox.width))), bodyBox], bodyBox.baseline + 1, 'center');
+          if (node.kind === 'underline') return Box.vstack([bodyBox, Box.fromText('_'.repeat(Math.max(1, bodyBox.width)))], bodyBox.baseline, 'center');
+          if (node.kind === 'vec') return Box.vstack([Box.fromText('→'), bodyBox], bodyBox.baseline + 1, 'center');
+          if (node.kind === 'hat') return Box.vstack([Box.fromText('^'), bodyBox], bodyBox.baseline + 1, 'center');
+          if (node.kind === 'tilde') return Box.vstack([Box.fromText('∼'), bodyBox], bodyBox.baseline + 1, 'center');
+          if (node.kind === 'dot') return Box.vstack([Box.fromText('⋅'), bodyBox], bodyBox.baseline + 1, 'center');
+          if (node.kind === 'ddot') return Box.vstack([Box.fromText('⋅⋅'), bodyBox], bodyBox.baseline + 1, 'center');
+          if (node.kind === 'overbrace') return Box.vstack([Box.fromText('⏞'), bodyBox], bodyBox.baseline + 1, 'center');
+          if (node.kind === 'underbrace') return Box.vstack([bodyBox, Box.fromText('⏟')], bodyBox.baseline, 'center');
+          return bodyBox;
+        }
+
+        case 'env': {
+          const grid = node.rows.map(row => row.map(cell => renderNode(cell, opts)));
+          if (!grid.length) return Box.empty();
+          const numCols = Math.max(...grid.map(r => r.length));
+          const colWidths = Array(numCols).fill(0);
+          for (const row of grid) row.forEach((cell, c) => { colWidths[c] = Math.max(colWidths[c], cell.width); });
+
+          const isLeftAligned = ['cases', 'aligned', 'align', 'gather'].includes(node.env);
+          const rowBoxes = grid.map(row => {
+            const paddedCells = [];
+            for (let c = 0; c < numCols; c++) {
+              const cell = row[c] || Box.empty();
+              const padLines = cell.lines.map(l => isLeftAligned ? padRight(l, colWidths[c]) : padCenter(l, colWidths[c]));
+              paddedCells.push(new Box(padLines, cell.baseline));
+              if (c < numCols - 1) paddedCells.push(Box.fromText('  '));
+            }
+            return Box.hstack(paddedCells);
+          });
+
+          const totalHeight = rowBoxes.reduce((acc, b) => acc + b.height, 0);
+          const matrixBox = Box.vstack(rowBoxes, Math.floor(totalHeight / 2), 'left');
+
+          if (node.env === 'pmatrix') return wrapWithDelimiters(matrixBox, '(', ')');
+          if (node.env === 'bmatrix') return wrapWithDelimiters(matrixBox, '[', ']');
+          if (node.env === 'Bmatrix') return wrapWithDelimiters(matrixBox, '{', '}');
+          if (node.env === 'vmatrix') return wrapWithDelimiters(matrixBox, '|', '|');
+          if (node.env === 'Vmatrix') return wrapWithDelimiters(matrixBox, '‖', '‖');
+          if (node.env === 'cases') return wrapWithDelimiters(matrixBox, '{', '.');
+          return matrixBox;
+        }
+
+        default:
+          return Box.empty();
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. WHATSAPP FORMATTER + BIDI PROTECTION
+    // -----------------------------------------------------------------------
+    const LRI = '\u2066';
+    const PDI = '\u2069';
+    const LRM = '\u200E';
+
+    function formatForWhatsApp(latexRaw, options) {
+      const cleaned = preprocessLatex(latexRaw);
+      if (!cleaned) return { raw: '', equationOnly: '' };
+
+      const parser = new LatexParser(cleaned);
+      const ast = parser.parseSequence();
+      const box = renderNode(ast, options);
+
+      const uniformLines = box.lines.map(l => padRight(l, box.width));
+      const protectedLines = uniformLines.map(line => {
+        if (options.bidiMode === 'lrm_lri') return `${LRM}${LRI}${line}${PDI}`;
+        if (options.bidiMode === 'lrm') return `${LRM}${line.replace(/\s+$/, '')}`;
+        return `${LRI}${line}${PDI}`;
+      });
+
+      const body = protectedLines.join('\n');
+      const wrapped = options.wrapMode === 'code' ? '```' + body + '```' : body;
+      return { raw: wrapped, equationOnly: body };
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. UI STATE, BUILT-IN GEOGEBRA KEYBOARD & BULLETPROOF CLIPBOARD
+    // -----------------------------------------------------------------------
+    const state = {
+      bidiMode: 'lrm_lri',
+      wrapMode: 'code',
+      barChar: '─',
+      sqrtChar: '⎷',
+      padding: 1,
+      inspectBidi: false,
+      rawLatexOpen: false,
+      kbCollapsed: false,
+      activeTab: '123',
+      abcUpper: false,
+      mathLiveReady: false,
+      lastRawOutput: ''
+    };
+
+    const mathField = document.getElementById('mathField');
+    const fallbackInput = document.getElementById('fallbackInput');
+    const rawLatexInput = document.getElementById('rawLatexInput');
+    const rawLatexPanel = document.getElementById('rawLatexPanel');
+    const waEquationPreview = document.getElementById('waEquationPreview');
+    const waEmptyState = document.getElementById('waEmptyState');
+    const bidiInspector = document.getElementById('bidiInspector');
+    const bidiInspectorContent = document.getElementById('bidiInspectorContent');
+    const waShareBtn = document.getElementById('waShareBtn');
+    const kbContainer = document.getElementById('kbContainer');
+
+    let lastFocusedEditor = 'main';
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 1900);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderInspectorHtml(raw) {
+      return escapeHtml(raw)
+        .replace(/\u200E/g, '<span class="px-1 mx-0.5 rounded bg-amber-600/85 text-white text-[10px]">[LRM]</span>')
+        .replace(/\u2066/g, '<span class="px-1 mx-0.5 rounded bg-emerald-600/85 text-white text-[10px]">[LRI]</span>')
+        .replace(/\u2069/g, '<span class="px-1 mx-0.5 rounded bg-sky-600/85 text-white text-[10px]">[PDI]</span>');
+    }
+
+    function getCurrentLatex() {
+      if (state.mathLiveReady && mathField && typeof mathField.getValue === 'function') {
+        return mathField.getValue('latex') || rawLatexInput.value || '';
+      }
+      return fallbackInput.value || rawLatexInput.value || '';
+    }
+
+    function setLatexValue(val) {
+      rawLatexInput.value = val;
+      fallbackInput.value = val;
+      if (state.mathLiveReady && mathField && typeof mathField.setValue === 'function') {
+        mathField.setValue(val, { silenceNotifications: true });
+      }
+      updateWhatsAppOutput(val);
+    }
+
+    function updateWhatsAppOutput(latexStr) {
+      const cleaned = preprocessLatex(latexStr);
+      if (!cleaned) {
+        state.lastRawOutput = '';
+        waEquationPreview.textContent = '';
+        waEquationPreview.classList.add('hidden');
+        waEmptyState.classList.remove('hidden');
+        bidiInspectorContent.innerHTML = '';
+        waShareBtn.href = 'https://wa.me/';
+        return;
+      }
+
+      try {
+        const result = formatForWhatsApp(latexStr, {
+          bidiMode: state.bidiMode,
+          wrapMode: state.wrapMode,
+          barChar: state.barChar,
+          sqrtChar: state.sqrtChar,
+          padding: state.padding
+        });
+
+        state.lastRawOutput = result.raw;
+        waEmptyState.classList.add('hidden');
+        waEquationPreview.classList.remove('hidden');
+        waEquationPreview.textContent = result.equationOnly;
+        bidiInspectorContent.innerHTML = renderInspectorHtml(result.raw);
+        waShareBtn.href = `https://wa.me/?text=${encodeURIComponent(result.raw)}`;
+      } catch (err) {
+        waEquationPreview.textContent = 'שגיאה בפענוח';
+      }
+    }
+
+    // Bulletproof 3-tier UTF-8 Copy
+    async function copyRawOutput() {
+      const text = state.lastRawOutput;
+      if (!text) { showToast('כתבו משוואה קודם'); return; }
+
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+          showToast('הועתק!');
+          return;
+        } catch (e) {}
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('הועתק!');
+          return;
+        } catch (e) {}
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(ok ? 'הועתק!' : 'לא ניתן להעתיק אוטומטית');
+      } catch (e) {
+        showToast('לא ניתן להעתיק אוטומטית');
+      }
+    }
+
+    // Insert from custom on-screen keyboard into active editor (MathLive / Fallback / Raw LaTeX)
+    function insertIntoTextarea(ta, item) {
+      const start = ta.selectionStart || 0;
+      const end = ta.selectionEnd || 0;
+      const val = ta.value;
+
+      if (item.action === 'backspace') {
+        if (start !== end) {
+          ta.value = val.slice(0, start) + val.slice(end);
+          ta.setSelectionRange(start, start);
+        } else if (start > 0) {
+          ta.value = val.slice(0, start - 1) + val.slice(start);
+          ta.setSelectionRange(start - 1, start - 1);
+        }
+      } else if (item.action === 'left') {
+        const p = Math.max(0, start - 1);
+        ta.setSelectionRange(p, p);
+      } else if (item.action === 'right') {
+        const p = Math.min(val.length, end + 1);
+        ta.setSelectionRange(p, p);
+      } else if (item.action === 'enter') {
+        const nextBrace = val.indexOf('{}', start);
+        if (nextBrace !== -1) ta.setSelectionRange(nextBrace + 1, nextBrace + 1);
+      } else {
+        const str = item.raw || item.mf.replace(/#@|#\?|#0/g, '');
+        ta.value = val.slice(0, start) + str + val.slice(end);
+        const pos = start + str.length + (item.rawOffset || 0);
+        ta.setSelectionRange(pos, pos);
+      }
+      ta.focus();
+      const newVal = ta.value;
+      rawLatexInput.value = newVal;
+      fallbackInput.value = newVal;
+      if (state.mathLiveReady && mathField && typeof mathField.setValue === 'function') {
+        mathField.setValue(newVal, { silenceNotifications: true });
+      }
+      updateWhatsAppOutput(newVal);
+    }
+
+    function insertFromKeyboard(item) {
+      if (item.action === 'shift') {
+        state.abcUpper = !state.abcUpper;
+        renderKeyboard();
+        return;
+      }
+
+      if (lastFocusedEditor === 'raw' && state.rawLatexOpen) {
+        insertIntoTextarea(rawLatexInput, item);
+        return;
+      }
+
+      if (!state.mathLiveReady) {
+        insertIntoTextarea(fallbackInput, item);
+        return;
+      }
+
+      mathField.focus();
+      if (item.action === 'backspace') mathField.executeCommand('deleteBackward');
+      else if (item.action === 'left') mathField.executeCommand('moveToPreviousChar');
+      else if (item.action === 'right') mathField.executeCommand('moveToNextChar');
+      else if (item.action === 'enter') mathField.executeCommand('moveToNextPlaceholder');
+      else if (item.mf) mathField.insert(item.mf, { focus: true, feedback: false });
+
+      const currentLatex = mathField.value || '';
+      rawLatexInput.value = currentLatex;
+      fallbackInput.value = currentLatex;
+      updateWhatsAppOutput(currentLatex);
+    }
+
+    function makeKey(item, extraClass = '') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('dir', 'ltr');
+      btn.innerHTML = item.html || item.label;
+
+      let kindClass = 'ggb-key-num';
+      if (item.kind === 'fn') kindClass = 'ggb-key-fn';
+      else if (item.kind === 'colored') kindClass = 'ggb-key-colored';
+      else if (item.kind === 'del') kindClass = 'ggb-key-del';
+
+      btn.className = `ggb-key h-10 sm:h-11 text-sm sm:text-[15px] font-medium flex-1 min-w-0 ${kindClass} ${item.spacer ? 'ggb-spacer' : ''} ${extraClass}`;
+      btn.addEventListener('pointerdown', e => e.preventDefault());
+      btn.addEventListener('click', () => insertFromKeyboard(item));
+      return btn;
+    }
+
+    function renderKeyboard() {
+      kbContainer.innerHTML = '';
+
+      if (state.activeTab === '123') {
+        const rows = [
+          [
+            { label: 'x', mf: 'x', kind: 'fn', cls: 'ggb-key-math' },
+            { label: 'y', mf: 'y', kind: 'fn', cls: 'ggb-key-math' },
+            { label: 'π', mf: '\\pi', raw: '\\pi ', kind: 'fn' },
+            { label: 'e', mf: 'e', kind: 'fn', cls: 'ggb-key-math' },
+            { label: '7', mf: '7', spacer: true },
+            { label: '8', mf: '8' },
+            { label: '9', mf: '9' },
+            { label: '×', mf: '\\times', raw: '\\times ', kind: 'fn' },
+            { label: '÷', mf: '\\frac{#@}{#?}', raw: '\\frac{}{}', rawOffset: -3, kind: 'fn' },
+          ],
+          [
+            { html: '<span>□<sup>2</sup></span>', mf: '^{2}', raw: '^2', kind: 'fn' },
+            { html: '<span>□<sup>n</sup></span>', mf: '^{#0}', raw: '^{}', rawOffset: -1, kind: 'fn' },
+            { label: '⎷□', mf: '\\sqrt{#0}', raw: '\\sqrt{}', rawOffset: -1, kind: 'fn' },
+            { label: '|□|', mf: '\\left|#0\\right|', raw: '| |', rawOffset: -1, kind: 'fn' },
+            { label: '4', mf: '4', spacer: true },
+            { label: '5', mf: '5' },
+            { label: '6', mf: '6' },
+            { label: '+', mf: '+', kind: 'fn' },
+            { label: '−', mf: '-', kind: 'fn' },
+          ],
+          [
+            { label: '<', mf: '<', kind: 'fn' },
+            { label: '>', mf: '>', kind: 'fn' },
+            { label: '≤', mf: '\\le', raw: '\\le ', kind: 'fn' },
+            { label: '≥', mf: '\\ge', raw: '\\ge ', kind: 'fn' },
+            { label: '1', mf: '1', spacer: true },
+            { label: '2', mf: '2' },
+            { label: '3', mf: '3' },
+            { label: '=', mf: '=', kind: 'fn' },
+            { label: '⌫', action: 'backspace', kind: 'del' },
+          ],
+          [
+            { label: 'a/b', mf: '\\frac{#@}{#?}', raw: '\\frac{}{}', rawOffset: -3, kind: 'fn', cls: 'text-xs' },
+            { label: ',', mf: ',', kind: 'fn' },
+            { label: '(', mf: '(', kind: 'fn' },
+            { label: ')', mf: ')', kind: 'fn' },
+            { label: '0', mf: '0', spacer: true },
+            { label: '.', mf: '.' },
+            { label: '◀', action: 'left', kind: 'colored' },
+            { label: '▶', action: 'right', kind: 'colored' },
+            { label: '⇥', action: 'enter', kind: 'colored' },
+          ]
+        ];
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-col gap-1';
+        rows.forEach(r => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'flex gap-1';
+          r.forEach(item => rowEl.appendChild(makeKey(item, item.cls || '')));
+          wrap.appendChild(rowEl);
+        });
+        kbContainer.appendChild(wrap);
+      } else if (state.activeTab === 'fx') {
+        const rows = [
+          [
+            { label: 'sin', mf: '\\sin(#0)', raw: '\\sin()', rawOffset: -1, kind: 'fn' },
+            { label: 'cos', mf: '\\cos(#0)', raw: '\\cos()', rawOffset: -1, kind: 'fn' },
+            { label: 'tan', mf: '\\tan(#0)', raw: '\\tan()', rawOffset: -1, kind: 'fn' },
+            { html: '<span>sin<sup>-1</sup></span>', mf: '\\arcsin(#0)', raw: '\\arcsin()', rawOffset: -1, kind: 'fn', cls: 'text-xs' },
+            { html: '<span>cos<sup>-1</sup></span>', mf: '\\arccos(#0)', raw: '\\arccos()', rawOffset: -1, kind: 'fn', cls: 'text-xs' },
+            { label: '⌫', action: 'backspace', kind: 'del' },
+          ],
+          [
+            { label: 'ln', mf: '\\ln(#0)', raw: '\\ln()', rawOffset: -1, kind: 'fn' },
+            { html: '<span>log<sub>10</sub></span>', mf: '\\log_{10}(#0)', raw: '\\log_{10}()', rawOffset: -1, kind: 'fn', cls: 'text-xs' },
+            { html: '<span>log<sub>□</sub></span>', mf: '\\log_{#0}(#?)', raw: '\\log_{}()', rawOffset: -4, kind: 'fn', cls: 'text-xs' },
+            { html: '<span>e<sup>□</sup></span>', mf: 'e^{#0}', raw: 'e^{}', rawOffset: -1, kind: 'fn' },
+            { html: '<span><sup>n</sup>⎷□</span>', mf: '\\sqrt[#?]{#0}', raw: '\\sqrt[]{}', rawOffset: -3, kind: 'fn' },
+            { html: '<span>□<sub>n</sub></span>', mf: '_{#0}', raw: '_{}', rawOffset: -1, kind: 'fn' },
+          ],
+          [
+            { label: '∫', mf: '\\int_{#0}^{#?}', raw: '\\int_{}^{}', rawOffset: -4, kind: 'fn' },
+            { label: '∑', mf: '\\sum_{#0}^{#?}', raw: '\\sum_{}^{}', rawOffset: -4, kind: 'fn' },
+            { label: '∏', mf: '\\prod_{#0}^{#?}', raw: '\\prod_{}^{}', rawOffset: -4, kind: 'fn' },
+            { label: 'lim', mf: '\\lim_{#0 \\to #?}', raw: '\\lim_{x \\to 0}', kind: 'fn' },
+            { label: 'd/dx', mf: '\\frac{d}{dx}', raw: '\\frac{d}{dx}', kind: 'fn', cls: 'text-xs' },
+            { label: '∞', mf: '\\infty', raw: '\\infty ', kind: 'fn' },
+          ],
+          [
+            { label: 'pmatrix', mf: '\\begin{pmatrix}#0 & #? \\\\ #? & #?\\end{pmatrix}', raw: '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}', kind: 'fn', cls: 'text-[11px]' },
+            { label: 'cases', mf: '\\begin{cases}#0 & #? \\\\ #? & #?\\end{cases}', raw: '\\begin{cases} x & x \\ge 0 \\\\ -x & x < 0 \\end{cases}', kind: 'fn', cls: 'text-[11px]' },
+            { label: 'binom', mf: '\\binom{#0}{#?}', raw: '\\binom{}{}', rawOffset: -3, kind: 'fn', cls: 'text-[11px]' },
+            { label: '◀', action: 'left', kind: 'colored' },
+            { label: '▶', action: 'right', kind: 'colored' },
+            { label: '⇥', action: 'enter', kind: 'colored' },
+          ]
+        ];
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-col gap-1';
+        rows.forEach(r => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'flex gap-1';
+          r.forEach(item => rowEl.appendChild(makeKey(item, item.cls || '')));
+          wrap.appendChild(rowEl);
+        });
+        kbContainer.appendChild(wrap);
+      } else if (state.activeTab === 'abc') {
+        const rows = [
+          ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+          ['SHIFT', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'DEL']
+        ];
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-col gap-1';
+        rows.forEach((row, idx) => {
+          const rEl = document.createElement('div');
+          rEl.className = `flex gap-1 justify-center ${idx === 1 ? 'px-3' : ''}`;
+          row.forEach(ch => {
+            if (ch === 'SHIFT') rEl.appendChild(makeKey({ label: '⇧', action: 'shift', kind: state.abcUpper ? 'colored' : 'fn' }, 'flex-[1.4]'));
+            else if (ch === 'DEL') rEl.appendChild(makeKey({ label: '⌫', action: 'backspace', kind: 'del' }, 'flex-[1.4]'));
+            else {
+              const c = state.abcUpper ? ch.toUpperCase() : ch;
+              rEl.appendChild(makeKey({ label: c, mf: c }, 'ggb-key-math'));
+            }
+          });
+          wrap.appendChild(rEl);
+        });
+        const bottom = document.createElement('div');
+        bottom.className = 'flex gap-1 mt-0.5';
+        bottom.appendChild(makeKey({ label: 'a_n', mf: '_{#0}', raw: '_{}', rawOffset: -1, kind: 'fn' }, 'max-w-[60px] text-xs'));
+        bottom.appendChild(makeKey({ label: 'רווח', mf: '\\ ', raw: ' ', kind: 'fn' }, 'flex-[3] text-xs'));
+        bottom.appendChild(makeKey({ label: '◀', action: 'left', kind: 'colored' }, 'max-w-[44px]'));
+        bottom.appendChild(makeKey({ label: '▶', action: 'right', kind: 'colored' }, 'max-w-[44px]'));
+        wrap.appendChild(bottom);
+        kbContainer.appendChild(wrap);
+      } else if (state.activeTab === 'sym') {
+        const rows = [
+          [
+            { label: 'α', mf: '\\alpha', raw: '\\alpha ' }, { label: 'β', mf: '\\beta', raw: '\\beta ' },
+            { label: 'γ', mf: '\\gamma', raw: '\\gamma ' }, { label: 'δ', mf: '\\delta', raw: '\\delta ' },
+            { label: 'θ', mf: '\\theta', raw: '\\theta ' }, { label: 'λ', mf: '\\lambda', raw: '\\lambda ' },
+            { label: '⌫', action: 'backspace', kind: 'del' }
+          ],
+          [
+            { label: 'μ', mf: '\\mu', raw: '\\mu ' }, { label: 'σ', mf: '\\sigma', raw: '\\sigma ' },
+            { label: 'φ', mf: '\\varphi', raw: '\\varphi ' }, { label: 'ω', mf: '\\omega', raw: '\\omega ' },
+            { label: 'Δ', mf: '\\Delta', raw: '\\Delta ' }, { label: 'Σ', mf: '\\Sigma', raw: '\\Sigma ' },
+            { label: 'Ω', mf: '\\Omega', raw: '\\Omega ' }
+          ],
+          [
+            { label: '≠', mf: '\\neq', raw: '\\neq ', kind: 'fn' }, { label: '≈', mf: '\\approx', raw: '\\approx ', kind: 'fn' },
+            { label: '≡', mf: '\\equiv', raw: '\\equiv ', kind: 'fn' }, { label: '→', mf: '\\to', raw: '\\to ', kind: 'fn' },
+            { label: '⇒', mf: '\\implies', raw: '\\implies ', kind: 'fn' }, { label: '⇔', mf: '\\iff', raw: '\\iff ', kind: 'fn' },
+            { label: '±', mf: '\\pm', raw: '\\pm ', kind: 'fn' }
+          ],
+          [
+            { label: '∈', mf: '\\in', raw: '\\in ', kind: 'fn' }, { label: '∉', mf: '\\notin', raw: '\\notin ', kind: 'fn' },
+            { label: '⊂', mf: '\\subset', raw: '\\subset ', kind: 'fn' }, { label: '∪', mf: '\\cup', raw: '\\cup ', kind: 'fn' },
+            { label: '∩', mf: '\\cap', raw: '\\cap ', kind: 'fn' }, { label: '∅', mf: '\\emptyset', raw: '\\emptyset ', kind: 'fn' },
+            { label: '∀', mf: '\\forall', raw: '\\forall ', kind: 'fn' }
+          ]
+        ];
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-col gap-1';
+        rows.forEach(r => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'flex gap-1';
+          r.forEach(item => rowEl.appendChild(makeKey(item)));
+          wrap.appendChild(rowEl);
+        });
+        kbContainer.appendChild(wrap);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. INITIALIZATION & EVENTS
+    // -----------------------------------------------------------------------
+    if (window.customElements && customElements.whenDefined) {
+      customElements.whenDefined('math-field').then(() => {
+        try {
+          state.mathLiveReady = true;
+          mathField.classList.remove('hidden');
+          fallbackInput.classList.add('hidden');
+          if (window.MathfieldElement) window.MathfieldElement.soundsDirectory = null;
+          mathField.mathVirtualKeyboardPolicy = 'manual';
+          mathField.smartFence = true;
+          mathField.smartSuperscript = true;
+          mathField.setAttribute('inputmode', 'none');
+        } catch (e) {
+          state.mathLiveReady = false;
+        }
+      });
+    }
+
+    // Fallback check in case CDN is slow or blocked offline
+    setTimeout(() => {
+      if (!state.mathLiveReady) {
+        mathField.classList.add('hidden');
+        fallbackInput.classList.remove('hidden');
+      }
+    }, 1500);
+
+    mathField.addEventListener('focus', () => { lastFocusedEditor = 'main'; });
+    mathField.addEventListener('input', () => {
+      const val = mathField.value || '';
+      rawLatexInput.value = val;
+      fallbackInput.value = val;
+      updateWhatsAppOutput(val);
+    });
+
+    fallbackInput.addEventListener('focus', () => { lastFocusedEditor = 'main'; });
+    fallbackInput.addEventListener('input', () => {
+      const val = fallbackInput.value;
+      rawLatexInput.value = val;
+      updateWhatsAppOutput(val);
+    });
+
+    rawLatexInput.addEventListener('focus', () => { lastFocusedEditor = 'raw'; });
+    rawLatexInput.addEventListener('input', () => {
+      const val = rawLatexInput.value;
+      fallbackInput.value = val;
+      if (state.mathLiveReady && typeof mathField.setValue === 'function') {
+        mathField.setValue(val, { silenceNotifications: true });
+      }
+      updateWhatsAppOutput(val);
+    });
+
+    document.getElementById('toggleRawLatexBtn').addEventListener('click', e => {
+      state.rawLatexOpen = !state.rawLatexOpen;
+      rawLatexPanel.classList.toggle('hidden', !state.rawLatexOpen);
+      e.currentTarget.classList.toggle('bg-[#00a884]', state.rawLatexOpen);
+      e.currentTarget.classList.toggle('text-white', state.rawLatexOpen);
+      if (state.rawLatexOpen) {
+        // Automatically collapse/lower the site math keyboard when editing raw LaTeX
+        state.kbCollapsed = true;
+        kbContainer.classList.add('hidden');
+        document.getElementById('kbCollapseBtn').textContent = '▲';
+        rawLatexInput.focus();
+      }
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      setLatexValue('');
+      if (state.mathLiveReady) mathField.focus();
+      else fallbackInput.focus();
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', copyRawOutput);
+
+    document.getElementById('kbCollapseBtn').addEventListener('click', e => {
+      state.kbCollapsed = !state.kbCollapsed;
+      kbContainer.classList.toggle('hidden', state.kbCollapsed);
+      e.currentTarget.textContent = state.kbCollapsed ? '▲' : '▼';
+    });
+
+    document.querySelectorAll('.kb-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        state.activeTab = tab.dataset.tab;
+        document.querySelectorAll('.kb-tab').forEach(t => {
+          const active = t.dataset.tab === state.activeTab;
+          t.className = active
+            ? 'kb-tab px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-[#00a884] text-[#008069] dark:text-[#00a884]'
+            : 'kb-tab px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-[#54656f] dark:text-[#8696a0] hover:text-[#111b21] dark:hover:text-white';
+        });
+        if (state.kbCollapsed) {
+          state.kbCollapsed = false;
+          kbContainer.classList.remove('hidden');
+          document.getElementById('kbCollapseBtn').textContent = '▼';
+        }
+        renderKeyboard();
+      });
+    });
+
+    document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
+      document.getElementById('settingsPanel').classList.toggle('hidden');
+    });
+    ['bidiModeSelect', 'wrapModeSelect', 'barCharSelect', 'sqrtCharSelect', 'paddingSelect'].forEach(id => {
+      document.getElementById(id).addEventListener('change', e => {
+        if (id === 'bidiModeSelect') state.bidiMode = e.target.value;
+        if (id === 'wrapModeSelect') state.wrapMode = e.target.value;
+        if (id === 'barCharSelect') state.barChar = e.target.value;
+        if (id === 'sqrtCharSelect') state.sqrtChar = e.target.value;
+        if (id === 'paddingSelect') state.padding = parseInt(e.target.value, 10) || 0;
+        updateWhatsAppOutput(getCurrentLatex());
+      });
+    });
+
+    document.getElementById('inspectBidiBtn').addEventListener('click', () => {
+      state.inspectBidi = !state.inspectBidi;
+      bidiInspector.classList.toggle('hidden', !state.inspectBidi);
+    });
+
+    const helpModal = document.getElementById('helpModal');
+    document.getElementById('openHelpBtn').addEventListener('click', () => helpModal.classList.remove('hidden'));
+    document.getElementById('closeHelpBtn').addEventListener('click', () => helpModal.classList.add('hidden'));
+    document.getElementById('closeHelpFooterBtn').addEventListener('click', () => helpModal.classList.add('hidden'));
+    helpModal.addEventListener('click', e => { if (e.target === helpModal) helpModal.classList.add('hidden'); });
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('wa-eq-theme', isDark ? 'dark' : 'light');
+    });
+
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+        if (!localStorage.getItem('wa-eq-theme')) {
+          document.documentElement.classList.toggle('dark', e.matches);
+        }
+      });
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('waTime').textContent =
+        String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    }
+
+    window.addEventListener('load', () => {
+      updateClock();
+      setInterval(updateClock, 30000);
+      renderKeyboard();
+      updateWhatsAppOutput('');
+    });
+  </script>
+</body>
+</html>
