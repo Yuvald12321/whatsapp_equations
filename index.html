@@ -1144,8 +1144,8 @@
 
         case 'accent': {
           const bodyBox = renderNode(node.body, opts);
-          if (node.kind === 'overline' || node.kind === 'bar') return Box.vstack([Box.fromText('‾'.repeat(Math.max(1, bodyBox.width))), bodyBox], bodyBox.baseline + 1, 'center');
-          if (node.kind === 'underline') return Box.vstack([bodyBox, Box.fromText('_'.repeat(Math.max(1, bodyBox.width)))], bodyBox.baseline, 'center');
+          if (node.kind === 'overline' || node.kind === 'bar') return Box.vstack([Box.fromText('_'.repeat(Math.max(1, bodyBox.width))), bodyBox], bodyBox.baseline + 1, 'center');
+          if (node.kind === 'underline') return Box.vstack([bodyBox, Box.fromText('‾'.repeat(Math.max(1, bodyBox.width)))], bodyBox.baseline, 'center');
           if (node.kind === 'vec') return Box.vstack([Box.fromText('→'), bodyBox], bodyBox.baseline + 1, 'center');
           if (node.kind === 'hat') return Box.vstack([Box.fromText('^'), bodyBox], bodyBox.baseline + 1, 'center');
           if (node.kind === 'tilde') return Box.vstack([Box.fromText('∼'), bodyBox], bodyBox.baseline + 1, 'center');
