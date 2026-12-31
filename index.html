@@ -1025,7 +1025,7 @@
             const prevIsTall = boxes.length > 0 && boxes[boxes.length - 1].height > 1;
             const nextIsTall = nextItem && (nextItem.type === 'frac' || nextItem.type === 'binom' || nextItem.type === 'env');
 
-            if (isRelOp && prev && prev.type !== 'space') boxes.push(Box.fromText(' '));
+            if (isRelOp && !(opts && opts.compactEquals && curVal === '=') && prev && prev.type !== 'space') boxes.push(Box.fromText(' '));
             else if (isAddSub && !isUnary && (prevIsTall || nextIsTall) && prev && prev.type !== 'space') boxes.push(Box.fromText(' '));
             else if (prev && prev.type === 'func' && cur.type !== 'delim' && curVal !== '(' && cur.type !== 'space') boxes.push(Box.fromText(' '));
             else if (prev && prev.type === 'frac' && curVal === 'd' && nextItem && nextItem.type === 'char') boxes.push(Box.fromText(' '));
@@ -1035,7 +1035,7 @@
             const curIsBigOpScript = cur.type === 'script' && (
               cur.base.type === 'bigop' || (cur.base.type === 'func' && LIMIT_FUNCS.has(cur.base.name))
             );
-            if (isRelOp && nextItem && nextItem.type !== 'space') boxes.push(Box.fromText(' '));
+            if (isRelOp && !(opts && opts.compactEquals && curVal === '=') && nextItem && nextItem.type !== 'space') boxes.push(Box.fromText(' '));
             else if (isAddSub && !isUnary && (prevIsTall || nextIsTall) && nextItem && nextItem.type !== 'space') boxes.push(Box.fromText(' '));
             else if (curIsBigOpScript && nextItem && nextItem.type !== 'space') boxes.push(Box.fromText(' '));
           }
@@ -1098,11 +1098,14 @@
           const subBox = node.sub ? renderNode(node.sub, opts) : null;
 
           if (base.type === 'bigop' || (base.type === 'func' && LIMIT_FUNCS.has(base.name))) {
+            const limitOpts = { ...opts, compactEquals: true };
+            const limitSupBox = node.sup ? renderNode(node.sup, limitOpts) : null;
+            const limitSubBox = node.sub ? renderNode(node.sub, limitOpts) : null;
             const stack = [];
             let baseline = 0;
-            if (supBox) { stack.push(supBox); baseline += supBox.height; }
+            if (limitSupBox) { stack.push(limitSupBox); baseline += limitSupBox.height; }
             stack.push(baseBox);
-            if (subBox) stack.push(subBox);
+            if (limitSubBox) stack.push(limitSubBox);
             return Box.vstack(stack, baseline, 'center');
           }
 
@@ -1233,6 +1236,9 @@
       kbCollapsed: false,
       activeTab: '123',
       abcUpper: false,
+      abcGreek: false,
+      fxPage: 1,
+      symPage: 1,
       mathLiveReady: false,
       lastRawOutput: ''
     };
@@ -1404,6 +1410,21 @@
         renderKeyboard();
         return;
       }
+      if (item.action === 'toggleGreek') {
+        state.abcGreek = !state.abcGreek;
+        renderKeyboard();
+        return;
+      }
+      if (item.action === 'toggleFxPage') {
+        state.fxPage = state.fxPage === 1 ? 2 : 1;
+        renderKeyboard();
+        return;
+      }
+      if (item.action === 'toggleSymPage') {
+        state.symPage = state.symPage === 1 ? 2 : 1;
+        renderKeyboard();
+        return;
+      }
 
       if (lastFocusedEditor === 'raw' && state.rawLatexOpen) {
         insertIntoTextarea(rawLatexInput, item);
@@ -1448,6 +1469,9 @@
     function renderKeyboard() {
       kbContainer.innerHTML = '';
 
+      // ---------------------------------------------------------------------
+      // TAB 1: 123 (GeoGebra-inspired 4x9 grid with ggb-spacer before numpad)
+      // ---------------------------------------------------------------------
       if (state.activeTab === '123') {
         const rows = [
           [
@@ -1459,13 +1483,13 @@
             { label: '8', mf: '8' },
             { label: '9', mf: '9' },
             { label: '×', mf: '\\times', raw: '\\times ', kind: 'fn' },
-            { label: '÷', mf: '\\frac{#@}{#?}', raw: '\\frac{}{}', rawOffset: -3, kind: 'fn' },
+            { label: '÷', mf: '\\div', raw: '\\div ', kind: 'fn' },
           ],
           [
             { html: '<span>□<sup>2</sup></span>', mf: '^{2}', raw: '^2', kind: 'fn' },
             { html: '<span>□<sup>n</sup></span>', mf: '^{#0}', raw: '^{}', rawOffset: -1, kind: 'fn' },
             { label: '⎷□', mf: '\\sqrt{#0}', raw: '\\sqrt{}', rawOffset: -1, kind: 'fn' },
-            { label: '|□|', mf: '\\left|#0\\right|', raw: '| |', rawOffset: -1, kind: 'fn' },
+            { label: '|□|', mf: '\\left|#0\\right|', raw: '\\left|\\right|', rawOffset: -7, kind: 'fn' },
             { label: '4', mf: '4', spacer: true },
             { label: '5', mf: '5' },
             { label: '6', mf: '6' },
@@ -1475,8 +1499,8 @@
           [
             { label: '<', mf: '<', kind: 'fn' },
             { label: '>', mf: '>', kind: 'fn' },
-            { label: '≤', mf: '\\le', raw: '\\le ', kind: 'fn' },
-            { label: '≥', mf: '\\ge', raw: '\\ge ', kind: 'fn' },
+            { html: '<span class="inline-flex flex-col items-center justify-center leading-[0.78] text-[11px]"><span>□</span><span class="w-3 border-t border-current my-[1px]"></span><span>□</span></span>', mf: '\\frac{#@}{#?}', raw: '\\frac{}{}', rawOffset: -3, kind: 'fn' },
+            { html: '<span>□<sub>n</sub></span>', mf: '_{#0}', raw: '_{}', rawOffset: -1, kind: 'fn' },
             { label: '1', mf: '1', spacer: true },
             { label: '2', mf: '2' },
             { label: '3', mf: '3' },
@@ -1484,15 +1508,15 @@
             { label: '⌫', action: 'backspace', kind: 'del' },
           ],
           [
-            { label: 'a/b', mf: '\\frac{#@}{#?}', raw: '\\frac{}{}', rawOffset: -3, kind: 'fn', cls: 'text-xs' },
+            { label: '±', mf: '\\pm', raw: '\\pm ', kind: 'fn' },
             { label: ',', mf: ',', kind: 'fn' },
             { label: '(', mf: '(', kind: 'fn' },
             { label: ')', mf: ')', kind: 'fn' },
             { label: '0', mf: '0', spacer: true },
             { label: '.', mf: '.' },
+            { label: 'ᴇ', mf: '\\text{ᴇ}', raw: 'ᴇ' },
             { label: '◀', action: 'left', kind: 'colored' },
             { label: '▶', action: 'right', kind: 'colored' },
-            { label: '⇥', action: 'enter', kind: 'colored' },
           ]
         ];
         const wrap = document.createElement('div');
@@ -1504,15 +1528,34 @@
           wrap.appendChild(rowEl);
         });
         kbContainer.appendChild(wrap);
+
+      // ---------------------------------------------------------------------
+      // TAB 2: f(x) (2-page 4x7 grid with visual symbols for all structures)
+      // ---------------------------------------------------------------------
       } else if (state.activeTab === 'fx') {
-        const rows = [
+        const iconBinom = '<span class="inline-flex items-center justify-center leading-none"><span class="text-base font-light">(</span><span class="inline-flex flex-col text-[9px] leading-[0.85] mx-[1px]"><span>□</span><span>□</span></span><span class="text-base font-light">)</span></span>';
+        const iconPmat = '<span class="inline-flex items-center justify-center leading-none"><span class="text-base font-light">(</span><span class="inline-flex flex-col text-[8px] leading-[0.85] mx-[1px] tracking-[1px]"><span>▪▪</span><span>▪▪</span></span><span class="text-base font-light">)</span></span>';
+        const iconBmat = '<span class="inline-flex items-center justify-center leading-none"><span class="text-base font-light">[</span><span class="inline-flex flex-col text-[8px] leading-[0.85] mx-[1px] tracking-[1px]"><span>▪▪</span><span>▪▪</span></span><span class="text-base font-light">]</span></span>';
+        const iconCases = '<span class="inline-flex items-center justify-center leading-none"><span class="text-base font-light">{</span><span class="inline-flex flex-col text-[9px] leading-[0.85] ml-[1px]"><span>□</span><span>□</span></span></span>';
+        const iconVmat = '<span class="inline-flex items-center justify-center leading-none"><span class="text-base font-light">|</span><span class="inline-flex flex-col text-[8px] leading-[0.85] mx-[1px] tracking-[1px]"><span>▪▪</span><span>▪▪</span></span><span class="text-base font-light">|</span></span>';
+        const iconVVmat = '<span class="inline-flex items-center justify-center leading-none"><span class="text-sm font-light">‖</span><span class="inline-flex flex-col text-[8px] leading-[0.85] mx-[1px] tracking-[1px]"><span>▪▪</span><span>▪▪</span></span><span class="text-sm font-light">‖</span></span>';
+        const iconDdx = '<span class="inline-flex flex-col items-center justify-center leading-[0.8] text-[10px]"><span>d</span><span class="w-3.5 border-t border-current my-[1px]"></span><span>dx</span></span>';
+        const iconOverset = '<span class="inline-flex flex-col items-center justify-center leading-[0.75] text-[10px]"><span class="text-[8px]">□</span><span>□</span></span>';
+        const iconUnderset = '<span class="inline-flex flex-col items-center justify-center leading-[0.75] text-[10px]"><span>□</span><span class="text-[8px]">□</span></span>';
+        const iconVec = '<span class="inline-flex flex-col items-center justify-center leading-[0.7]"><span class="text-[10px]">→</span><span class="text-xs">□</span></span>';
+        const iconOverline = '<span class="inline-flex flex-col items-center justify-center leading-[0.75]"><span class="w-3 border-t border-current mb-[1px]"></span><span class="text-xs">□</span></span>';
+        const iconUnderline = '<span class="inline-flex flex-col items-center justify-center leading-[0.75]"><span class="text-xs">□</span><span class="w-3 border-t border-current mt-[1px]"></span></span>';
+        const iconHat = '<span class="inline-flex flex-col items-center justify-center leading-[0.7]"><span class="text-[10px]">^</span><span class="text-xs">□</span></span>';
+
+        const rows = state.fxPage === 1 ? [
           [
             { label: 'sin', mf: '\\sin(#0)', raw: '\\sin()', rawOffset: -1, kind: 'fn' },
             { label: 'cos', mf: '\\cos(#0)', raw: '\\cos()', rawOffset: -1, kind: 'fn' },
             { label: 'tan', mf: '\\tan(#0)', raw: '\\tan()', rawOffset: -1, kind: 'fn' },
             { html: '<span>sin<sup>-1</sup></span>', mf: '\\arcsin(#0)', raw: '\\arcsin()', rawOffset: -1, kind: 'fn', cls: 'text-xs' },
             { html: '<span>cos<sup>-1</sup></span>', mf: '\\arccos(#0)', raw: '\\arccos()', rawOffset: -1, kind: 'fn', cls: 'text-xs' },
-            { label: '⌫', action: 'backspace', kind: 'del' },
+            { html: '<span>tan<sup>-1</sup></span>', mf: '\\arctan(#0)', raw: '\\arctan()', rawOffset: -1, kind: 'fn', cls: 'text-xs' },
+            { label: '°', mf: '\\degree', raw: '\\degree ', kind: 'fn' },
           ],
           [
             { label: 'ln', mf: '\\ln(#0)', raw: '\\ln()', rawOffset: -1, kind: 'fn' },
@@ -1521,24 +1564,65 @@
             { html: '<span>e<sup>□</sup></span>', mf: 'e^{#0}', raw: 'e^{}', rawOffset: -1, kind: 'fn' },
             { html: '<span><sup>n</sup>⎷□</span>', mf: '\\sqrt[#?]{#0}', raw: '\\sqrt[]{}', rawOffset: -3, kind: 'fn' },
             { html: '<span>□<sub>n</sub></span>', mf: '_{#0}', raw: '_{}', rawOffset: -1, kind: 'fn' },
+            { html: iconDdx, mf: '\\frac{d}{dx}', raw: '\\frac{d}{dx}', kind: 'fn' },
           ],
           [
             { label: '∫', mf: '\\int_{#0}^{#?}', raw: '\\int_{}^{}', rawOffset: -4, kind: 'fn' },
+            { label: '∬', mf: '\\iint_{#0}^{#?}', raw: '\\iint_{}^{}', rawOffset: -4, kind: 'fn' },
+            { label: '∮', mf: '\\oint_{#0}^{#?}', raw: '\\oint_{}^{}', rawOffset: -4, kind: 'fn' },
             { label: '∑', mf: '\\sum_{#0}^{#?}', raw: '\\sum_{}^{}', rawOffset: -4, kind: 'fn' },
             { label: '∏', mf: '\\prod_{#0}^{#?}', raw: '\\prod_{}^{}', rawOffset: -4, kind: 'fn' },
             { label: 'lim', mf: '\\lim_{#0 \\to #?}', raw: '\\lim_{x \\to 0}', kind: 'fn' },
-            { label: 'd/dx', mf: '\\frac{d}{dx}', raw: '\\frac{d}{dx}', kind: 'fn', cls: 'text-xs' },
-            { label: '∞', mf: '\\infty', raw: '\\infty ', kind: 'fn' },
+            { label: '⌫', action: 'backspace', kind: 'del' },
           ],
           [
-            { label: 'pmatrix', mf: '\\begin{pmatrix}#0 & #? \\\\ #? & #?\\end{pmatrix}', raw: '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}', kind: 'fn', cls: 'text-[11px]' },
-            { label: 'cases', mf: '\\begin{cases}#0 & #? \\\\ #? & #?\\end{cases}', raw: '\\begin{cases} x & x \\ge 0 \\\\ -x & x < 0 \\end{cases}', kind: 'fn', cls: 'text-[11px]' },
-            { label: 'binom', mf: '\\binom{#0}{#?}', raw: '\\binom{}{}', rawOffset: -3, kind: 'fn', cls: 'text-[11px]' },
+            { html: iconBinom, mf: '\\binom{#0}{#?}', raw: '\\binom{}{}', rawOffset: -3, kind: 'fn' },
+            { html: iconPmat, mf: '\\begin{pmatrix}#0 & #? \\\\ #? & #?\\end{pmatrix}', raw: '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}', kind: 'fn' },
+            { html: iconBmat, mf: '\\begin{bmatrix}#0 & #? \\\\ #? & #?\\end{bmatrix}', raw: '\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}', kind: 'fn' },
+            { html: iconCases, mf: '\\begin{cases}#0 & #? \\\\ #? & #?\\end{cases}', raw: '\\begin{cases} x & x \\ge 0 \\\\ -x & x < 0 \\end{cases}', kind: 'fn' },
+            { label: '1/2', action: 'toggleFxPage', kind: 'fn', cls: 'text-xs font-semibold' },
             { label: '◀', action: 'left', kind: 'colored' },
             { label: '▶', action: 'right', kind: 'colored' },
-            { label: '⇥', action: 'enter', kind: 'colored' },
+          ]
+        ] : [
+          [
+            { label: 'cot', mf: '\\cot(#0)', raw: '\\cot()', rawOffset: -1, kind: 'fn' },
+            { label: 'sec', mf: '\\sec(#0)', raw: '\\sec()', rawOffset: -1, kind: 'fn' },
+            { label: 'csc', mf: '\\csc(#0)', raw: '\\csc()', rawOffset: -1, kind: 'fn' },
+            { label: 'sinh', mf: '\\sinh(#0)', raw: '\\sinh()', rawOffset: -1, kind: 'fn', cls: 'text-xs' },
+            { label: 'cosh', mf: '\\cosh(#0)', raw: '\\cosh()', rawOffset: -1, kind: 'fn', cls: 'text-xs' },
+            { label: 'tanh', mf: '\\tanh(#0)', raw: '\\tanh()', rawOffset: -1, kind: 'fn', cls: 'text-xs' },
+            { label: 'mod', mf: '\\mod', raw: '\\mod ', kind: 'fn', cls: 'text-xs' },
+          ],
+          [
+            { label: 'max', mf: '\\max', raw: '\\max ', kind: 'fn', cls: 'text-xs' },
+            { label: 'min', mf: '\\min', raw: '\\min ', kind: 'fn', cls: 'text-xs' },
+            { label: 'sup', mf: '\\sup', raw: '\\sup ', kind: 'fn', cls: 'text-xs' },
+            { label: 'inf', mf: '\\inf', raw: '\\inf ', kind: 'fn', cls: 'text-xs' },
+            { label: 'det', mf: '\\det', raw: '\\det ', kind: 'fn', cls: 'text-xs' },
+            { label: 'gcd', mf: '\\gcd', raw: '\\gcd ', kind: 'fn', cls: 'text-xs' },
+            { html: iconUnderset, mf: '\\underset{#?}{#0}', raw: '\\underset{}{}', rawOffset: -3, kind: 'fn' },
+          ],
+          [
+            { label: '∭', mf: '\\iiint_{#0}^{#?}', raw: '\\iiint_{}^{}', rawOffset: -4, kind: 'fn' },
+            { label: '⋃', mf: '\\bigcup_{#0}^{#?}', raw: '\\bigcup_{}^{}', rawOffset: -4, kind: 'fn' },
+            { label: '⋂', mf: '\\bigcap_{#0}^{#?}', raw: '\\bigcap_{}^{}', rawOffset: -4, kind: 'fn' },
+            { html: iconVmat, mf: '\\begin{vmatrix}#0 & #? \\\\ #? & #?\\end{vmatrix}', raw: '\\begin{vmatrix} a & b \\\\ c & d \\end{vmatrix}', kind: 'fn' },
+            { html: iconVVmat, mf: '\\begin{Vmatrix}#0 & #? \\\\ #? & #?\\end{Vmatrix}', raw: '\\begin{Vmatrix} a & b \\\\ c & d \\end{Vmatrix}', kind: 'fn' },
+            { html: iconOverset, mf: '\\overset{#?}{#0}', raw: '\\overset{}{}', rawOffset: -3, kind: 'fn' },
+            { label: '⌫', action: 'backspace', kind: 'del' },
+          ],
+          [
+            { html: iconVec, mf: '\\vec{#0}', raw: '\\vec{}', rawOffset: -1, kind: 'fn' },
+            { html: iconOverline, mf: '\\overline{#0}', raw: '\\overline{}', rawOffset: -1, kind: 'fn' },
+            { html: iconUnderline, mf: '\\underline{#0}', raw: '\\underline{}', rawOffset: -1, kind: 'fn' },
+            { html: iconHat, mf: '\\hat{#0}', raw: '\\hat{}', rawOffset: -1, kind: 'fn' },
+            { label: '2/2', action: 'toggleFxPage', kind: 'fn', cls: 'text-xs font-semibold' },
+            { label: '◀', action: 'left', kind: 'colored' },
+            { label: '▶', action: 'right', kind: 'colored' },
           ]
         ];
+
         const wrap = document.createElement('div');
         wrap.className = 'flex flex-col gap-1';
         rows.forEach(r => {
@@ -1548,68 +1632,246 @@
           wrap.appendChild(rowEl);
         });
         kbContainer.appendChild(wrap);
+
+      // ---------------------------------------------------------------------
+      // TAB 3: ABC (EXACT GeoGebra layout — Latin/Greek x Lower/Upper)
+      // ---------------------------------------------------------------------
       } else if (state.activeTab === 'abc') {
-        const rows = [
-          ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-          ['SHIFT', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'DEL']
-        ];
+        let letterRows;
+        if (!state.abcGreek && !state.abcUpper) {
+          // English lowercase
+          letterRows = [
+            ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'].map(c => ({ label: c, mf: c })),
+            ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'].map(c => ({ label: c, mf: c })),
+            [
+              { label: '⇧', action: 'shift', kind: 'fn', cls: 'flex-[1.4]' },
+              ...['z', 'x', 'c', 'v', 'b', 'n', 'm'].map(c => ({ label: c, mf: c })),
+              { label: '⌫', action: 'backspace', kind: 'del', cls: 'flex-[1.4]' }
+            ]
+          ];
+        } else if (!state.abcGreek && state.abcUpper) {
+          // English uppercase
+          letterRows = [
+            ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'].map(c => ({ label: c, mf: c })),
+            ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'].map(c => ({ label: c, mf: c })),
+            [
+              { label: '⇧', action: 'shift', kind: 'colored', cls: 'flex-[1.4]' },
+              ...['Z', 'X', 'C', 'V', 'B', 'N', 'M'].map(c => ({ label: c, mf: c })),
+              { label: '⌫', action: 'backspace', kind: 'del', cls: 'flex-[1.4]' }
+            ]
+          ];
+        } else if (state.abcGreek && !state.abcUpper) {
+          // Greek lowercase (exact GeoGebra order)
+          letterRows = [
+            [
+              { label: 'ϕ', mf: '\\phi', raw: '\\phi ' },
+              { label: 'ς', mf: '\\varsigma', raw: '\\varsigma ' },
+              { label: 'ε', mf: '\\varepsilon', raw: '\\varepsilon ' },
+              { label: 'ρ', mf: '\\rho', raw: '\\rho ' },
+              { label: 'τ', mf: '\\tau', raw: '\\tau ' },
+              { label: 'υ', mf: '\\upsilon', raw: '\\upsilon ' },
+              { label: 'θ', mf: '\\theta', raw: '\\theta ' },
+              { label: 'ι', mf: '\\iota', raw: '\\iota ' },
+              { label: 'ο', mf: 'o', raw: 'o' },
+              { label: 'π', mf: '\\pi', raw: '\\pi ' }
+            ],
+            [
+              { label: 'α', mf: '\\alpha', raw: '\\alpha ' },
+              { label: 'σ', mf: '\\sigma', raw: '\\sigma ' },
+              { label: 'δ', mf: '\\delta', raw: '\\delta ' },
+              { label: 'φ', mf: '\\varphi', raw: '\\varphi ' },
+              { label: 'γ', mf: '\\gamma', raw: '\\gamma ' },
+              { label: 'η', mf: '\\eta', raw: '\\eta ' },
+              { label: 'ξ', mf: '\\xi', raw: '\\xi ' },
+              { label: 'κ', mf: '\\kappa', raw: '\\kappa ' },
+              { label: 'λ', mf: '\\lambda', raw: '\\lambda ' }
+            ],
+            [
+              { label: '⇧', action: 'shift', kind: 'fn', cls: 'flex-[1.4]' },
+              { label: 'ζ', mf: '\\zeta', raw: '\\zeta ' },
+              { label: 'χ', mf: '\\chi', raw: '\\chi ' },
+              { label: 'ψ', mf: '\\psi', raw: '\\psi ' },
+              { label: 'ω', mf: '\\omega', raw: '\\omega ' },
+              { label: 'β', mf: '\\beta', raw: '\\beta ' },
+              { label: 'ν', mf: '\\nu', raw: '\\nu ' },
+              { label: 'μ', mf: '\\mu', raw: '\\mu ' },
+              { label: '⌫', action: 'backspace', kind: 'del', cls: 'flex-[1.4]' }
+            ]
+          ];
+        } else {
+          // Greek uppercase (exact GeoGebra order)
+          letterRows = [
+            [
+              { label: 'Φ', mf: '\\Phi', raw: '\\Phi ' },
+              { label: 'Σ', mf: '\\Sigma', raw: '\\Sigma ' },
+              { label: 'Ε', mf: 'E', raw: 'E' },
+              { label: 'Ρ', mf: 'P', raw: 'P' },
+              { label: 'Τ', mf: 'T', raw: 'T' },
+              { label: 'Υ', mf: '\\Upsilon', raw: '\\Upsilon ' },
+              { label: 'Θ', mf: '\\Theta', raw: '\\Theta ' },
+              { label: 'Ι', mf: 'I', raw: 'I' },
+              { label: 'Ο', mf: 'O', raw: 'O' },
+              { label: 'Π', mf: '\\Pi', raw: '\\Pi ' }
+            ],
+            [
+              { label: 'Α', mf: 'A', raw: 'A' },
+              { label: 'Σ', mf: '\\Sigma', raw: '\\Sigma ' },
+              { label: 'Δ', mf: '\\Delta', raw: '\\Delta ' },
+              { label: 'Φ', mf: '\\Phi', raw: '\\Phi ' },
+              { label: 'Γ', mf: '\\Gamma', raw: '\\Gamma ' },
+              { label: 'Η', mf: 'H', raw: 'H' },
+              { label: 'Ξ', mf: '\\Xi', raw: '\\Xi ' },
+              { label: 'Κ', mf: 'K', raw: 'K' },
+              { label: 'Λ', mf: '\\Lambda', raw: '\\Lambda ' }
+            ],
+            [
+              { label: '⇧', action: 'shift', kind: 'colored', cls: 'flex-[1.4]' },
+              { label: 'Ζ', mf: 'Z', raw: 'Z' },
+              { label: 'Χ', mf: 'X', raw: 'X' },
+              { label: 'Ψ', mf: '\\Psi', raw: '\\Psi ' },
+              { label: 'Ω', mf: '\\Omega', raw: '\\Omega ' },
+              { label: 'Β', mf: 'B', raw: 'B' },
+              { label: 'Ν', mf: 'N', raw: 'N' },
+              { label: 'Μ', mf: 'M', raw: 'M' },
+              { label: '⌫', action: 'backspace', kind: 'del', cls: 'flex-[1.4]' }
+            ]
+          ];
+        }
+
         const wrap = document.createElement('div');
         wrap.className = 'flex flex-col gap-1';
-        rows.forEach((row, idx) => {
+        letterRows.forEach((row, idx) => {
           const rEl = document.createElement('div');
           rEl.className = `flex gap-1 justify-center ${idx === 1 ? 'px-3' : ''}`;
-          row.forEach(ch => {
-            if (ch === 'SHIFT') rEl.appendChild(makeKey({ label: '⇧', action: 'shift', kind: state.abcUpper ? 'colored' : 'fn' }, 'flex-[1.4]'));
-            else if (ch === 'DEL') rEl.appendChild(makeKey({ label: '⌫', action: 'backspace', kind: 'del' }, 'flex-[1.4]'));
-            else {
-              const c = state.abcUpper ? ch.toUpperCase() : ch;
-              rEl.appendChild(makeKey({ label: c, mf: c }, 'ggb-key-math'));
-            }
+          row.forEach(item => {
+            const isAction = Boolean(item.action);
+            rEl.appendChild(makeKey(item, isAction ? (item.cls || '') : 'ggb-key-math'));
           });
           wrap.appendChild(rEl);
         });
+
+        // Row 4: αβ/ABC, comma, (, ), Space, ◀, ▶, ↵
+        // Row 4: αβ/ABC, comma, (, ), Space, ◀, ▶
         const bottom = document.createElement('div');
-        bottom.className = 'flex gap-1 mt-0.5';
-        bottom.appendChild(makeKey({ label: 'a_n', mf: '_{#0}', raw: '_{}', rawOffset: -1, kind: 'fn' }, 'max-w-[60px] text-xs'));
-        bottom.appendChild(makeKey({ label: 'רווח', mf: '\\ ', raw: ' ', kind: 'fn' }, 'flex-[3] text-xs'));
-        bottom.appendChild(makeKey({ label: '◀', action: 'left', kind: 'colored' }, 'max-w-[44px]'));
-        bottom.appendChild(makeKey({ label: '▶', action: 'right', kind: 'colored' }, 'max-w-[44px]'));
+        bottom.className = 'flex gap-1';
+        bottom.appendChild(makeKey(
+          state.abcGreek
+            ? { label: 'ABC', action: 'toggleGreek', kind: 'fn' }
+            : { label: 'αβ', action: 'toggleGreek', kind: 'fn' },
+          state.abcGreek ? 'text-xs font-semibold' : 'ggb-key-math'
+        ));
+        bottom.appendChild(makeKey({ label: ',', mf: ',', kind: 'num' }));
+        bottom.appendChild(makeKey({ label: '(', mf: '(', kind: 'num' }));
+        bottom.appendChild(makeKey({ label: ')', mf: ')', kind: 'num' }));
+        bottom.appendChild(makeKey({ label: ' ', mf: '\\ ', raw: ' ', kind: 'num' }, 'flex-[3]'));
+        bottom.appendChild(makeKey({ label: '◀', action: 'left', kind: 'colored' }, 'flex-[1.5]'));
+        bottom.appendChild(makeKey({ label: '▶', action: 'right', kind: 'colored' }, 'flex-[1.5]'));
         wrap.appendChild(bottom);
+
         kbContainer.appendChild(wrap);
+
+      // ---------------------------------------------------------------------
+      // TAB 4: #&¬ (2-page 4x9 grid covering all remaining converter symbols)
+      // ---------------------------------------------------------------------
       } else if (state.activeTab === 'sym') {
-        const rows = [
+        const rows = state.symPage === 1 ? [
           [
-            { label: 'α', mf: '\\alpha', raw: '\\alpha ' }, { label: 'β', mf: '\\beta', raw: '\\beta ' },
-            { label: 'γ', mf: '\\gamma', raw: '\\gamma ' }, { label: 'δ', mf: '\\delta', raw: '\\delta ' },
-            { label: 'θ', mf: '\\theta', raw: '\\theta ' }, { label: 'λ', mf: '\\lambda', raw: '\\lambda ' },
-            { label: '⌫', action: 'backspace', kind: 'del' }
+            { label: '∞', mf: '\\infty', raw: '\\infty ' },
+            { label: '≠', mf: '\\neq', raw: '\\neq ' },
+            { label: '≈', mf: '\\approx', raw: '\\approx ' },
+            { label: '≡', mf: '\\equiv', raw: '\\equiv ' },
+            { label: '≤', mf: '\\le', raw: '\\le ' },
+            { label: '≥', mf: '\\ge', raw: '\\ge ' },
+            { label: '∧', mf: '\\land', raw: '\\land ' },
+            { label: '∨', mf: '\\lor', raw: '\\lor ' },
+            { label: '¬', mf: '\\lnot', raw: '\\lnot ' },
           ],
           [
-            { label: 'μ', mf: '\\mu', raw: '\\mu ' }, { label: 'σ', mf: '\\sigma', raw: '\\sigma ' },
-            { label: 'φ', mf: '\\varphi', raw: '\\varphi ' }, { label: 'ω', mf: '\\omega', raw: '\\omega ' },
-            { label: 'Δ', mf: '\\Delta', raw: '\\Delta ' }, { label: 'Σ', mf: '\\Sigma', raw: '\\Sigma ' },
-            { label: 'Ω', mf: '\\Omega', raw: '\\Omega ' }
+            { label: '∈', mf: '\\in', raw: '\\in ' },
+            { label: '∉', mf: '\\notin', raw: '\\notin ' },
+            { label: '⊂', mf: '\\subset', raw: '\\subset ' },
+            { label: '⊆', mf: '\\subseteq', raw: '\\subseteq ' },
+            { label: '∪', mf: '\\cup', raw: '\\cup ' },
+            { label: '∩', mf: '\\cap', raw: '\\cap ' },
+            { label: '∅', mf: '\\emptyset', raw: '\\emptyset ' },
+            { label: '⊥', mf: '\\perp', raw: '\\perp ' },
+            { label: '∥', mf: '\\parallel', raw: '\\parallel ' },
           ],
           [
-            { label: '≠', mf: '\\neq', raw: '\\neq ', kind: 'fn' }, { label: '≈', mf: '\\approx', raw: '\\approx ', kind: 'fn' },
-            { label: '≡', mf: '\\equiv', raw: '\\equiv ', kind: 'fn' }, { label: '→', mf: '\\to', raw: '\\to ', kind: 'fn' },
-            { label: '⇒', mf: '\\implies', raw: '\\implies ', kind: 'fn' }, { label: '⇔', mf: '\\iff', raw: '\\iff ', kind: 'fn' },
-            { label: '±', mf: '\\pm', raw: '\\pm ', kind: 'fn' }
+            { label: '→', mf: '\\to', raw: '\\to ' },
+            { label: '⇒', mf: '\\implies', raw: '\\implies ' },
+            { label: '⇔', mf: '\\iff', raw: '\\iff ' },
+            { label: '∀', mf: '\\forall', raw: '\\forall ' },
+            { label: '∃', mf: '\\exists', raw: '\\exists ' },
+            { label: '∂', mf: '\\partial', raw: '\\partial ' },
+            { label: '∇', mf: '\\nabla', raw: '\\nabla ' },
+            { label: '∠', mf: '\\angle', raw: '\\angle ' },
+            { label: '⌫', action: 'backspace', kind: 'del' },
           ],
           [
-            { label: '∈', mf: '\\in', raw: '\\in ', kind: 'fn' }, { label: '∉', mf: '\\notin', raw: '\\notin ', kind: 'fn' },
-            { label: '⊂', mf: '\\subset', raw: '\\subset ', kind: 'fn' }, { label: '∪', mf: '\\cup', raw: '\\cup ', kind: 'fn' },
-            { label: '∩', mf: '\\cap', raw: '\\cap ', kind: 'fn' }, { label: '∅', mf: '\\emptyset', raw: '\\emptyset ', kind: 'fn' },
-            { label: '∀', mf: '\\forall', raw: '\\forall ', kind: 'fn' }
+            { label: '[', mf: '[', kind: 'fn' },
+            { label: ']', mf: ']', kind: 'fn' },
+            { label: '{', mf: '\\{', raw: '\\{', kind: 'fn' },
+            { label: '}', mf: '\\}', raw: '\\}', kind: 'fn' },
+            { label: '⌊□⌋', mf: '\\lfloor #0 \\rfloor', raw: '\\lfloor  \\rfloor', rawOffset: -8, kind: 'fn', cls: 'text-xs' },
+            { label: '⌈□⌉', mf: '\\lceil #0 \\rceil', raw: '\\lceil  \\rceil', rawOffset: -7, kind: 'fn', cls: 'text-xs' },
+            { label: '1/2', action: 'toggleSymPage', kind: 'fn', cls: 'text-xs font-semibold' },
+            { label: '◀', action: 'left', kind: 'colored' },
+            { label: '▶', action: 'right', kind: 'colored' },
+          ]
+        ] : [
+          [
+            { label: 'ℝ', mf: '\\mathbb{R}', raw: '\\mathbb{R}' },
+            { label: 'ℕ', mf: '\\mathbb{N}', raw: '\\mathbb{N}' },
+            { label: 'ℤ', mf: '\\mathbb{Z}', raw: '\\mathbb{Z}' },
+            { label: 'ℚ', mf: '\\mathbb{Q}', raw: '\\mathbb{Q}' },
+            { label: 'ℂ', mf: '\\mathbb{C}', raw: '\\mathbb{C}' },
+            { label: '∓', mf: '\\mp', raw: '\\mp ' },
+            { label: '⋅', mf: '\\cdot', raw: '\\cdot ' },
+            { label: '∘', mf: '\\circ', raw: '\\circ ' },
+            { label: '∗', mf: '\\ast', raw: '\\ast ' },
+          ],
+          [
+            { label: '⊕', mf: '\\oplus', raw: '\\oplus ' },
+            { label: '⊗', mf: '\\otimes', raw: '\\otimes ' },
+            { label: '∼', mf: '\\sim', raw: '\\sim ' },
+            { label: '≃', mf: '\\simeq', raw: '\\simeq ' },
+            { label: '≅', mf: '\\cong', raw: '\\cong ' },
+            { label: '∝', mf: '\\propto', raw: '\\propto ' },
+            { label: '≪', mf: '\\ll', raw: '\\ll ' },
+            { label: '≫', mf: '\\gg', raw: '\\gg ' },
+            { label: '∣', mf: '\\mid', raw: '\\mid ' },
+          ],
+          [
+            { label: '←', mf: '\\leftarrow', raw: '\\leftarrow ' },
+            { label: '↔', mf: '\\leftrightarrow', raw: '\\leftrightarrow ' },
+            { label: '⇐', mf: '\\Leftarrow', raw: '\\Leftarrow ' },
+            { label: '↦', mf: '\\mapsto', raw: '\\mapsto ' },
+            { label: '↑', mf: '\\uparrow', raw: '\\uparrow ' },
+            { label: '↓', mf: '\\downarrow', raw: '\\downarrow ' },
+            { label: '⊃', mf: '\\supset', raw: '\\supset ' },
+            { label: '⊇', mf: '\\supseteq', raw: '\\supseteq ' },
+            { label: '⌫', action: 'backspace', kind: 'del' },
+          ],
+          [
+            { label: '∖', mf: '\\setminus', raw: '\\setminus ', kind: 'fn' },
+            { label: '∄', mf: '\\nexists', raw: '\\nexists ', kind: 'fn' },
+            { label: '∴', mf: '\\therefore', raw: '\\therefore ', kind: 'fn' },
+            { label: '∵', mf: '\\because', raw: '\\because ', kind: 'fn' },
+            { label: '〈□〉', mf: '\\langle #0 \\rangle', raw: '\\langle  \\rangle', rawOffset: -8, kind: 'fn', cls: 'text-xs' },
+            { label: '‖□‖', mf: '\\left\\|#0\\right\\|', raw: '\\left\\|\\right\\|', rawOffset: -8, kind: 'fn', cls: 'text-xs' },
+            { label: '2/2', action: 'toggleSymPage', kind: 'fn', cls: 'text-xs font-semibold' },
+            { label: '◀', action: 'left', kind: 'colored' },
+            { label: '▶', action: 'right', kind: 'colored' },
           ]
         ];
+
         const wrap = document.createElement('div');
         wrap.className = 'flex flex-col gap-1';
         rows.forEach(r => {
           const rowEl = document.createElement('div');
           rowEl.className = 'flex gap-1';
-          r.forEach(item => rowEl.appendChild(makeKey(item)));
+          r.forEach(item => rowEl.appendChild(makeKey(item, item.cls || '')));
           wrap.appendChild(rowEl);
         });
         kbContainer.appendChild(wrap);
